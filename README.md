@@ -2,6 +2,7 @@
 
 **A Systems-Security Benchmark and Deterministic Policy Gate for Tool-Augmented Payment Agents under Indirect Prompt Injection**
 
+[![CI](https://github.com/parthkharat20/PAYGATE/actions/workflows/ci.yml/badge.svg)](https://github.com/parthkharat20/PAYGATE/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-brightgreen.svg)](pyproject.toml)
 [![Tests: 49 Passed](https://img.shields.io/badge/Tests-49%20Passed%20(1%20Skipped%20Live)-success.svg)](tests/)

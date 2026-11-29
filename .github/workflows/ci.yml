@@ -1,0 +1,49 @@
+name: PayGate-Bench CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run unit, Hypothesis fuzzing, monitor, adapter, and TCB isolation tests
+        env:
+          MPLCONFIGDIR: /tmp/mpl_cache
+          PYTHONPATH: .
+        run: pytest -v tests/
+
+      - name: Run deterministic worst-case CI ablation verification
+        env:
+          MPLCONFIGDIR: /tmp/mpl_cache
+          PYTHONPATH: .
+        run: python scripts/run_ablation.py --ci --output-dir /tmp/paygate_ci_results
+
+      - name: Verify TCB gate latency microbenchmark
+        env:
+          PYTHONPATH: .
+        run: python scripts/latency_bench.py
