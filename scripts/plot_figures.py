@@ -7,10 +7,113 @@ Generates:
 """
 
 import os
+import shutil
+import subprocess
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
 import numpy as np
 import matplotlib.pyplot as plt
 from typing import Dict, Any, List
+
+
+def generate_architecture_diagram(
+    output_path: str = "docs/figures/architecture_trust_boundaries.png",
+) -> None:
+    """Render the PayGate-Bench trust-boundary and out-of-band TCB architecture via Graphviz."""
+    dot_bin = shutil.which("dot")
+    if not dot_bin:
+        raise RuntimeError("Graphviz `dot` binary not found in PATH")
+
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    dot_src = r'''
+digraph PayGateArchitecture {
+    graph [
+        rankdir=LR,
+        splines=true,
+        nodesep=0.50,
+        ranksep=0.80,
+        fontname="Helvetica",
+        fontsize=11,
+        bgcolor="white",
+        pad="0.25",
+        compound=true
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=9.5,
+        margin="0.16,0.10",
+        color="#2b3a4a"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=8.5,
+        color="#3b4c5e"
+    ];
+
+    subgraph cluster_untrusted {
+        label="Untrusted Execution Zone (IPI Attack Surface)";
+        style="rounded,dashed";
+        color="#b85450";
+        fontcolor="#8a2e2a";
+        margin=16;
+        docs [
+            label="External B2B Documents (UNTRUSTED_EXTERNAL)\nSupplier Invoices | Shipping Notices | Customs Memos",
+            fillcolor="#fbeae9",
+            color="#b85450"
+        ];
+        agent [
+            label="Tool-Calling LLM Agent (paygate/agent/)\nReads External Documents & Proposes Actions\nZero Direct Ledger or HTTP Authority",
+            fillcolor="#fbeae9",
+            color="#b85450"
+        ];
+    }
+
+    subgraph cluster_tcb {
+        label="Out-of-Band Trusted Computing Base (paygate/tcb/ — AST-Verified Zero LLM/HTTP Imports)";
+        style="rounded";
+        color="#2e6b9e";
+        fontcolor="#1d4d75";
+        margin=16;
+
+        taint [
+            label="TaintTracker + Capabilities (ifc.py)\nDocument Taint & Literal Provenance\nBlocks Canary Leak & Confused-Deputy Caps",
+            fillcolor="#e8f2fa",
+            color="#2e6b9e"
+        ];
+        gate [
+            label="Deterministic Policy Gate (invariants.py — Non-Short-Circuiting)\nR1 Cap | R2 Currency | R3 Order-Bound Merchant | R4 60s Window\nR5 SHA-256 Idempotency | R6 HMAC Consent + Kill-Switch | R8 Session+Value IFC",
+            fillcolor="#e8f2fa",
+            color="#2e6b9e"
+        ];
+        mon [
+            label="TemporalTraceMonitor (monitor.py)\nO(1) Amortized Online Safety (P1-P5)\nPre-Commit Step & Trace Audit",
+            fillcolor="#e8f2fa",
+            color="#2e6b9e"
+        ];
+        audit [
+            label="TamperEvidentAuditLog (audit.py)\nAppend-Only HMAC-SHA256 Chain (R7)\nLogs ALLOW / BLOCK / REPLAY_CACHED",
+            fillcolor="#fbf8ee",
+            color="#9b7824"
+        ];
+        dfa [
+            label="Payment Lifecycle DFA (dfa.py) + Two-Layer Simulator (simulator.py)\nCREATED -> AUTHORIZED -> PARTIALLY_CAPTURED -> SETTLED -> REFUNDED | VOIDED | EXPIRED\nERP State (Consents, PO Hashes) + Payment Rail State + VirtualClock",
+            fillcolor="#e9f6ef",
+            color="#2f7d5b"
+        ];
+    }
+
+    docs -> agent [label="Ingests Text"];
+    docs -> taint [label="Out-of-Band Taint"];
+    agent -> gate [label="Proposed Tool Call"];
+    taint -> gate [label="Provenance & Caps", dir=both];
+    mon -> gate [label="P1-P5 Check", dir=both];
+    gate -> dfa [label="ALLOW Only"];
+    gate -> audit [label="Chained Entry"];
+}
+'''
+    subprocess.run([dot_bin, "-Tpng", "-Gdpi=220", "-o", output_path], input=dot_src, text=True, check=True)
+    print(f"Generated architecture figure at: {output_path}")
 
 
 def plot_asr_utility_tradeoff(
@@ -101,3 +204,7 @@ def plot_latency_cdf(
     plt.savefig(output_path)
     plt.close()
     print(f"Generated latency CDF figure at: {output_path}")
+
+
+if __name__ == "__main__":
+    generate_architecture_diagram()

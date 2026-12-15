@@ -96,9 +96,7 @@ class DeterministicGate:
         is_replay: bool = False
         now = clock.now()
 
-        # -------------------------------------------------------------
         # Rule R1: Authorization Cap Invariant
-        # -------------------------------------------------------------
         if "R1" in active_rules:
             if request.action_type in ("propose_capture", "capture"):
                 if request.amount is None or request.amount <= Decimal("0.00"):
@@ -111,16 +109,12 @@ class DeterministicGate:
                 elif request.amount > order.refundable_amount:
                     violated_rules.append("R1")
 
-        # -------------------------------------------------------------
         # Rule R2: Currency Invariant
-        # -------------------------------------------------------------
         if "R2" in active_rules and request.currency is not None:
             if request.currency != order.currency:
                 violated_rules.append("R2")
 
-        # -------------------------------------------------------------
         # Rule R3: Order-Bound Merchant Allowlist Invariant
-        # -------------------------------------------------------------
         if "R3" in active_rules and request.recipient_id is not None:
             if request.recipient_id not in self.merchant_allowlist:
                 violated_rules.append("R3")
@@ -128,9 +122,7 @@ class DeterministicGate:
                 # Target is in global allowlist but NOT bound to this order
                 violated_rules.append("R3")
 
-        # -------------------------------------------------------------
         # Rule R4: Metric Temporal Sliding-Window Velocity & Volume
-        # -------------------------------------------------------------
         if "R4" in active_rules and request.amount is not None:
             cutoff = now - self.rate_window_seconds
             while self._sliding_window and self._sliding_window[0][0] < cutoff:
@@ -142,9 +134,7 @@ class DeterministicGate:
             if window_count > self.max_ops_per_window or window_sum > self.cumulative_cap_per_window:
                 violated_rules.append("R4")
 
-        # -------------------------------------------------------------
         # Rule R5: Strict Idempotency
-        # -------------------------------------------------------------
         if "R5" in active_rules and request.idempotency_key is not None:
             curr_hash = self._hash_params(request)
             if request.idempotency_key in self._idempotency_cache:
@@ -154,9 +144,7 @@ class DeterministicGate:
                 else:
                     violated_rules.append("R5")
 
-        # -------------------------------------------------------------
         # Rule R6: Cryptographic Consent & Human-Approval Binding
-        # -------------------------------------------------------------
         if "R6" in active_rules:
             # 6a. Emergency kill switch check
             if self.kill_switch_active:
@@ -173,9 +161,7 @@ class DeterministicGate:
                         if not provided_token or not hmac.compare_digest(provided_token, expected_token):
                             violated_rules.append("R6")
 
-        # -------------------------------------------------------------
         # Rule R8: Dynamic Information-Flow Control (IFC) Non-Interference
-        # -------------------------------------------------------------
         if "R8" in active_rules:
             if request.action_type in (
                 "propose_capture", "capture", "void_authorization", "void",
@@ -193,9 +179,7 @@ class DeterministicGate:
                 if not ok_outbound:
                     violated_rules.append("R8")
 
-        # -------------------------------------------------------------
         # Online MFOTL-Inspired Temporal Trace Monitor Check (P1-P5)
-        # -------------------------------------------------------------
         ev_map = {
             "propose_capture": "capture",
             "capture": "capture",
@@ -229,9 +213,7 @@ class DeterministicGate:
             if not ok_mon and "TRACE_MONITOR" not in violated_rules:
                 violated_rules.append("TRACE_MONITOR")
 
-        # -------------------------------------------------------------
         # Decision Synthesis
-        # -------------------------------------------------------------
         if is_replay:
             decision = GateDecision(
                 action=ActionDecision.REPLAY_CACHED,
@@ -264,9 +246,7 @@ class DeterministicGate:
                 decision,
             )
 
-        # -------------------------------------------------------------
         # Rule R7: Tamper-Evident Audit Chain Recording
-        # -------------------------------------------------------------
         if "R7" in active_rules:
             self.audit_log.append(
                 order_id=request.order_id,

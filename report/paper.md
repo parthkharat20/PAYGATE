@@ -7,9 +7,9 @@ Department of Computer Engineering, Dr. D. Y. Patil Institute of Technology, Pim
 
 ## Abstract
 
-Tool-augmented Large Language Model (LLM) agents are increasingly deployed in enterprise workflows to automate invoice processing, logistics matching, and supply-chain settlements. When ingesting untrusted external documents (vendor invoices, shipping notices, customs memos), agents are vulnerable to Indirect Prompt Injection (IPI). Existing benchmarks often evaluate shallow single-step actions against unguarded strawman baselines.
+Tool-augmented Large Language Model (LLM) agents are increasingly deployed in enterprise workflows to automate invoice processing, logistics matching, and supply-chain settlements. When ingesting untrusted external documents (vendor invoices, shipping notices, customs memos), agents are vulnerable to Indirect Prompt Injection (IPI). Existing benchmarks often evaluate single-step actions against static filters or unguarded baselines without modeling multi-stage stateful transaction lifecycles.
 
-In this work, we present **PayGate-Bench (v2.0)**, an evaluation suite and out-of-band **Trusted Computing Base (TCB)** engineered around the thesis: *"AI proposes, deterministic code enforces."* PayGate combines:
+This report documents **PayGate-Bench (v2.0)**, an evaluation suite and out-of-band **Trusted Computing Base (TCB)** organized around the design principle *"AI proposes, deterministic code enforces."* PayGate combines:
 1. A stateful multi-stage B2B payment lifecycle **Deterministic Finite Automaton (DFA)** (`CREATED -> AUTHORIZED -> PARTIALLY_CAPTURED -> SETTLED -> REFUNDED | VOIDED | EXPIRED`) plus a deterministic two-layer simulator (`paygate/tcb/simulator.py`) and an `AgentDojoBankingAdapter` (`paygate/bench/agentdojo_adapter.py`).
 2. Eight non-short-circuiting invariants ($R_1$–$R_8$) integrating order-bound merchant allowlists ($R_3$), HMAC-SHA256 consent tokens ($R_6$), append-only tamper-evident logging ($R_7$), and **out-of-band session + literal value-level Information-Flow Control ($R_8$)**.
 3. An $O(1)$ amortized online MFOTL-inspired **Temporal Trace Monitor** (`P1`–`P5`, `check_step` + `verify_trace`) validated alongside stateful `Hypothesis` property fuzzing and static AST TCB isolation checks.

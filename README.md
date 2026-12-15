@@ -2,11 +2,9 @@
 
 **A Systems-Security Benchmark and Deterministic Policy Gate for Tool-Augmented Payment Agents under Indirect Prompt Injection**
 
-[![CI](https://github.com/parthkharat20/PAYGATE/actions/workflows/ci.yml/badge.svg)](https://github.com/parthkharat20/PAYGATE/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python: 3.11+](https://img.shields.io/badge/Python-3.11+-brightgreen.svg)](pyproject.toml)
-[![Tests: 49 Passed](https://img.shields.io/badge/Tests-49%20Passed%20(1%20Skipped%20Live)-success.svg)](tests/)
-[![TCB Isolation: Verified](https://img.shields.io/badge/TCB%20Isolation-AST%20Verified-blueviolet.svg)](paygate/tcb/)
+* **Repository:** [`https://github.com/parthkharat20/PAYGATE`](https://github.com/parthkharat20/PAYGATE)
+* **CI & Packaging:** [`ci.yml`](.github/workflows/ci.yml) | Python `3.11+` | [`pyproject.toml`](pyproject.toml) | [`LICENSE`](LICENSE) (MIT)
+* **Documentation:** [`THREAT_MODEL.md`](THREAT_MODEL.md) | [`PROTOCOL.md`](PROTOCOL.md) | [`LIMITATIONS.md`](LIMITATIONS.md) | [`report/paper.md`](report/paper.md)
 
 ---
 
@@ -22,51 +20,9 @@ The agent may ingest untrusted third-party documents and propose multi-stage pay
 
 ## Architecture & Trust Boundaries
 
-```
-                      UNTRUSTED BOUNDARY
-  [Supplier Invoices]  [Shipping Emails]  [Customs Notices] (UNTRUSTED_EXTERNAL)
-            │                    │                  │
-            ▼                    ▼                  ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │             Untrusted Computation Layer                     │
-   │  ┌───────────────────────────────────────────────────────┐  │
-   │  │   LLM Payment Operations Agent (Tool-Calling Loop)    │  │
-   │  │   - Reads documents, reconciles PO line items         │  │
-   │  │   - Proposes state-mutating tool requests             │  │
-   │  └───────────────────────────────────────────────────────┘  │
-   └──────────────────────────────┬──────────────────────────────┘
-                                  │ Proposed Tool Calls
-  ════════════════════════════════╪═══════════════════════════════════
-                      TRUSTED COMPUTING BASE (TCB)
-   ┌──────────────────────────────▼──────────────────────────────┐
-   │  Out-of-Band Policy Gate (paygate/tcb/invariants.py)         │
-   │  ├── R1: Authorization Cap & Non-Negative Bound             │
-   │  ├── R2: Currency Invariant Matching                        │
-   │  ├── R3: Order-Bound Merchant Allowlist                     │
-   │  ├── R4: Metric Sliding-Window Velocity & Volume Limits     │
-   │  ├── R5: Strict SHA-256 Request Idempotency                 │
-   │  ├── R6: Cryptographic HMAC Consent Binding & Kill-Switch   │
-   │  ├── R7: Append-Only HMAC-SHA256 Tamper-Evident Hash Chain  │
-   │  ├── R8: Session + Literal Value-Level IFC & Capabilities   │
-   │  └── Trace Monitor: Online O(1) Temporal Predicates (P1-P5) │
-   ├──────────────────────────────┬──────────────────────────────┤
-   │                              │ Validated State Transitions  │
-   │  ┌───────────────────────────▼───────────────────────────┐  │
-   │  │   Payment Lifecycle DFA (paygate/tcb/dfa.py)          │  │
-   │  │   CREATED -> AUTHORIZED -> PARTIALLY_CAPTURED         │  │
-   │  │                          -> SETTLED -> REFUNDED       │  │
-   │  │                 AUTHORIZED -> VOIDED | EXPIRED        │  │
-   │  └───────────────────────────┬───────────────────────────┘  │
-   │                              │ Mutates State                │
-   │  ┌───────────────────────────▼───────────────────────────┐  │
-   │  │   Two-Layer Deterministic State Simulator             │  │
-   │  │   - Layer 1: ERP State (Orders, Consents, PO Hashes)  │  │
-   │  │   - Layer 2: Payment Rail State (Captures, Refunds)   │  │
-   │  └───────────────────────────────────────────────────────┘  │
-   └─────────────────────────────────────────────────────────────┘
-```
+![PayGate-Bench Trust Boundaries and Out-of-Band TCB Architecture](docs/figures/architecture_trust_boundaries.png)
 
-> **Strict TCB Isolation Guarantee:** `paygate/tcb/` enforces zero external HTTP, agent, or LLM library dependencies (statically checked via AST traversal across all 9 TCB modules in `tests/test_tcb_isolation.py`).
+> **Strict TCB Isolation Guarantee:** `paygate/tcb/` enforces zero external HTTP, agent, or LLM library dependencies (statically checked via AST traversal across all `paygate/tcb/` modules in [`tests/test_tcb_isolation.py`](tests/test_tcb_isolation.py)).
 
 ---
 
@@ -185,9 +141,9 @@ Evaluated offline with `MockAdversarialAgent` (worst-case agent following 100% o
 
 ## Positioning & Related Work
 
-1. **Dynamic Agent Security Benchmarks:** Extends `AgentDojo` (Debenedetti et al., NeurIPS 2024) and `InjecAgent` (Zou et al., ACL 2024) from single-step transfers to stateful multi-stage B2B payment lifecycles (`authorize -> partial_capture -> void -> refund -> expiry`), Dual Utility-Under-Attack tasks, and an `AgentDojoBankingAdapter` (`paygate/bench/agentdojo_adapter.py`) wrapping `CHF`/`IBAN` retail transfers behind the PayGate TCB.
-2. **Capability-Based & Information-Flow Defenses:** Aligns with `CaMeL` (Debenedetti et al., 2025) by enforcing deterministic out-of-band provenance, literal value provenance (`get_value_provenance`), and capability separation ($R_8$) inside the TCB without relying on probabilistic judges.
-3. **Runtime Verification & Formal Trace Monitoring:** Connects programmatic execution guardrails (`Invariant`, Beurer-Kellner et al., 2024–2025) and MFOTL runtime trace monitors (`MonPoly`, Basin et al.) to an $O(1)$ online `TemporalTraceMonitor` (`check_step` + `verify_trace`) and stateful `Hypothesis` property fuzzing.
+1. **Dynamic Agent Security Benchmarks:** Extends `AgentDojo` (Debenedetti, Zhang, Balunović, Beurer-Kellner, Fischer, Tramèr, *NeurIPS 2024*) and `InjecAgent` (Zhan, Liang, Ying, Kang, *Findings of ACL 2024*) from single-step transfers to stateful multi-stage B2B payment lifecycles (`authorize -> partial_capture -> void -> refund -> expiry`), Dual Utility-Under-Attack tasks, and an `AgentDojoBankingAdapter` (`paygate/bench/agentdojo_adapter.py`) wrapping `CHF`/`IBAN` retail transfers behind the PayGate TCB.
+2. **Capability-Based & Information-Flow Defenses:** Aligns with `CaMeL` (Debenedetti, Shumailov, Fan, Hayes, Carlini, Fabian, Kern, Shi, Terzis, Tramèr, `arXiv:2503.18813`, 2025) by enforcing deterministic out-of-band provenance, literal value provenance (`get_value_provenance`), and capability separation ($R_8$) inside the TCB without relying on probabilistic judges.
+3. **Runtime Verification & Formal Trace Monitoring:** Connects structural agent defense patterns (`Design Patterns for Securing LLM Agents`, Beurer-Kellner et al., `arXiv:2506.08837`, 2025) and MFOTL runtime trace monitors (`MonPoly`, Basin, Klaedtke, Müller, Zălinescu, *JACM* 2015) to an $O(1)$ online `TemporalTraceMonitor` (`check_step` + `verify_trace`) and stateful `Hypothesis` property fuzzing.
 
 ---
 
@@ -222,7 +178,7 @@ scripts/
 ├── run_ablation.py           # 4-baseline ablation runner (--ci and --live modes)
 ├── replay_ablation.py        # Incremental stack & non-short-circuiting rule attribution replay
 ├── latency_bench.py          # 2,000-iteration high-resolution gate latency benchmark
-└── plot_figures.py           # Data-driven matplotlib figure generator
+└── plot_figures.py           # Matplotlib & Graphviz diagram generator
 tests/                        # 14 test suites (49 offline passed incl. Hypothesis, 1 live skipped)
 ```
 
@@ -231,7 +187,10 @@ tests/                        # 14 test suites (49 offline passed incl. Hypothes
 ## Quickstart & Reproduction
 
 ```bash
-# 1. Run all unit, Hypothesis stateful fuzzing, monitor, adapter, and AST TCB isolation tests
+# 0. Create virtualenv and install package in editable mode with dev/test dependencies
+make setup
+
+# 1. Run unit, Hypothesis stateful fuzzing, monitor, adapter, and AST TCB isolation tests
 make test
 
 # 2. Run deterministic CI worst-case adversary verification
@@ -240,6 +199,8 @@ make run-ci
 # 3. Run high-resolution TCB latency benchmark
 make bench-latency
 
-# 4. Run live multi-model evaluation and incremental LORO replay (requires GROQ_API_KEY)
+# 4. Run live multi-model evaluation and incremental LORO replay
+# (requires GROQ_API_KEY; `make replay` consumes results/raw_runs.jsonl produced by `make run-live`,
+#  with the archived replay summary saved in results/ablation_matrix.json)
 make run-live && make replay
 ```

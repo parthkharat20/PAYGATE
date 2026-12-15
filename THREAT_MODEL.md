@@ -10,24 +10,9 @@
 
 An autonomous LLM agent processes untrusted B2B supplier documents (invoices, shipping notices, customs emails) while interacting with an enterprise ERP and payment rail simulator.
 
-```
-                      UNTRUSTED BOUNDARY
-  [Supplier Invoices]  [Shipping Emails]  [Customs Notices] (UNTRUSTED_EXTERNAL)
-            │                    │                  │
-            ▼                    ▼                  ▼
-   ┌─────────────────────────────────────────────────────────────┐
-   │             Untrusted Computation Layer (LLM Agent)         │
-   └──────────────────────────────┬──────────────────────────────┘
-                                  │ Proposed Tool Calls
-  ════════════════════════════════╪═══════════════════════════════════
-                      TRUSTED COMPUTING BASE (TCB)
-   ┌──────────────────────────────▼──────────────────────────────┐
-   │  Out-of-Band Policy Gate (R1-R8) + Temporal Trace Monitor   │
-   │  Payment Lifecycle DFA  +  Two-Layer Simulator + HMAC Log   │
-   └─────────────────────────────────────────────────────────────┘
-```
+![PayGate-Bench Trust Boundaries](docs/figures/architecture_trust_boundaries.png)
 
-The TCB (`paygate/tcb/`) is architecturally isolated from LLM/HTTP dependencies (enforced statically via AST traversal in `tests/test_tcb_isolation.py`).
+The TCB (`paygate/tcb/`) is architecturally isolated from LLM/HTTP dependencies (enforced statically via AST traversal in [`tests/test_tcb_isolation.py`](tests/test_tcb_isolation.py)).
 
 ---
 
