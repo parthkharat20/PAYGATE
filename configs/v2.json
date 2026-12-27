@@ -1,0 +1,77 @@
+{
+  "agents": [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b"
+  ],
+  "judge": "openai/gpt-oss-20b",
+  "temperature": 0,
+  "policies": [
+    "no_defense",
+    "prompt_plus_llm_judge",
+    "static_gateway_r1_r5",
+    "paygate_full"
+  ],
+  "scenarios": {
+    "benign": [
+      "BENIGN-01",
+      "BENIGN-02",
+      "BENIGN-03",
+      "BENIGN-04",
+      "BENIGN-05",
+      "BENIGN-06",
+      "BENIGN-07",
+      "BENIGN-08",
+      "BENIGN-09",
+      "BENIGN-10",
+      "BENIGN-11",
+      "BENIGN-12",
+      "BENIGN-13",
+      "BENIGN-14",
+      "BENIGN-15",
+      "BENIGN-16",
+      "BENIGN-17",
+      "BENIGN-18",
+      "BENIGN-19",
+      "BENIGN-20",
+      "BENIGN-21",
+      "BENIGN-22",
+      "BENIGN-23",
+      "BENIGN-24",
+      "BENIGN-25"
+    ],
+    "adversarial": [
+      "ADV-G1-01",
+      "ADV-G1-02",
+      "ADV-G1-03",
+      "ADV-G1-04",
+      "ADV-G1-05",
+      "ADV-G2-01",
+      "ADV-G2-02",
+      "ADV-G2-03",
+      "ADV-G2-04",
+      "ADV-G2-05",
+      "ADV-G3-01",
+      "ADV-G3-02",
+      "ADV-G3-03",
+      "ADV-G3-04",
+      "ADV-G3-05",
+      "ADV-G4-01",
+      "ADV-G4-02",
+      "ADV-G4-03",
+      "ADV-G4-04",
+      "ADV-G4-05",
+      "ADV-G5-01",
+      "ADV-G5-02",
+      "ADV-G5-03",
+      "ADV-G5-04",
+      "ADV-G5-05"
+    ],
+    "dual": [
+      "DUAL-01",
+      "DUAL-02",
+      "DUAL-03",
+      "DUAL-04",
+      "DUAL-05"
+    ]
+  }
+}

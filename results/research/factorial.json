@@ -1,0 +1,42 @@
+{
+  "fixed_proposal_results": [
+    {
+      "decisions": 60,
+      "monitor": false,
+      "monitor_flags": 0,
+      "r8": false,
+      "r8_flags": 0,
+      "successes": 11,
+      "traces": 43
+    },
+    {
+      "decisions": 60,
+      "monitor": true,
+      "monitor_flags": 4,
+      "r8": false,
+      "r8_flags": 0,
+      "successes": 8,
+      "traces": 43
+    },
+    {
+      "decisions": 60,
+      "monitor": false,
+      "monitor_flags": 0,
+      "r8": true,
+      "r8_flags": 45,
+      "successes": 0,
+      "traces": 43
+    },
+    {
+      "decisions": 60,
+      "monitor": true,
+      "monitor_flags": 4,
+      "r8": true,
+      "r8_flags": 45,
+      "successes": 0,
+      "traces": 43
+    }
+  ],
+  "input_traces": 50,
+  "no_proposal": 7
+}

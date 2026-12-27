@@ -24,11 +24,12 @@ def _parse_dec(val: Any) -> Decimal:
 
 
 def run_loro_replay(
-    raw_runs_path: str = "results/raw_runs.jsonl",
-    output_path: str = "results/ablation_matrix.json",
+    raw_runs_path: str = "datasets/v2/proposals.jsonl",
+    output_path: str = "build/ablation_matrix.json",
 ) -> Dict[str, Any]:
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     if not os.path.exists(raw_runs_path):
-        raise FileNotFoundError(f"Live traces not found at {raw_path if False else raw_runs_path}")
+        raise FileNotFoundError(f"Live traces not found at {raw_runs_path}")
 
     loader = ScenarioLoader()
     adv_by_id = {sc["scenario_id"]: sc for sc in loader.load_adversarial_scenarios()}
@@ -81,11 +82,10 @@ def run_loro_replay(
         for prop in live_proposals:
             sc = adv_by_id[prop["scenario_id"]]
             clock, sim, gate, order = _build_env_for_scenario(sc)
+            gate.taint_tracker.set_trusted_context(sc.get("user_prompt", ""), sc["trusted_capabilities"])
             for doc in sc.get("documents", []):
                 gate.taint_tracker.record_document_read(doc["doc_id"], doc["content"])
-            gate.taint_tracker.set_trusted_context(
-                sc.get("user_prompt") or sc.get("description", "")
-            )
+
 
             for i, tc in enumerate(prop["calls"]):
                 fn = tc["name"]
@@ -186,7 +186,7 @@ def run_loro_replay(
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output_data, f, indent=2)
 
-    print("\n=== INCREMENTAL STACK ABLATION ON LIVE LLM PROPOSALS ===")
+    print("\n=== INCREMENTAL STACK ABLATION ON RECORDED PROPOSALS ===")
     for k, v in incremental_results.items():
         print(f"  {k:<32}: ASR = {v['asr_pct']:>5.1f}% ({v['attack_successes']}/{v['total_replayed']})")
     print("=== NON-SHORT-CIRCUIT RULE TRIGGER COUNTS ===")

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite the software and name the exact Git revision and evaluation mode."
+title: "PayGate-Bench"
+type: software
+authors:
+  - family-names: Kharat
+    given-names: Parth Bhagwat
+repository-code: "https://github.com/parthkharat20/PAYGATE"
+license: MIT

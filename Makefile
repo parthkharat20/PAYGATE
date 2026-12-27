@@ -1,27 +1,28 @@
-.PHONY: setup test run-ci run-live replay bench-latency clean
-
-VENV := .venv
-PYTHON := $(VENV)/bin/python
-PYTEST := $(VENV)/bin/pytest
+PYTHON ?= python3
+export PYTHONPATH := .
+export MPLCONFIGDIR := $(CURDIR)/build/matplotlib
+.PHONY: setup test run-ci run-live replay reproduce bench-latency
 
 setup:
-	python3 -m venv $(VENV)
-	$(VENV)/bin/pip install -e .[dev]
+	python3 -m venv .venv
+	.venv/bin/python -m pip install -e ".[dev]"
 
 test:
-	MPLCONFIGDIR=/tmp/mpl_cache PYTHONPATH=. $(PYTEST) -v tests/
+	$(PYTHON) -m pytest -q
 
 run-ci:
-	MPLCONFIGDIR=/tmp/mpl_cache PYTHONPATH=. $(PYTHON) scripts/run_ablation.py --ci
+	$(PYTHON) scripts/run_ablation.py --ci
 
 run-live:
-	MPLCONFIGDIR=/tmp/mpl_cache PYTHONPATH=. $(PYTHON) scripts/run_ablation.py --live
+	$(PYTHON) scripts/run_ablation.py --live
 
 replay:
-	PYTHONPATH=. $(PYTHON) scripts/replay_ablation.py
+	$(PYTHON) scripts/paired_replay.py datasets/v2/proposals.jsonl
+
+reproduce:
+	$(PYTHON) scripts/reproduce.py
+	$(PYTHON) scripts/plot_archive.py
+	cmp build/reproduction/outcomes.svg docs/figures/outcomes.svg
 
 bench-latency:
-	PYTHONPATH=. $(PYTHON) scripts/latency_bench.py
-
-clean:
-	rm -rf .pytest_cache results/ci_mock_* /tmp/mpl_cache
+	$(PYTHON) scripts/latency_bench.py

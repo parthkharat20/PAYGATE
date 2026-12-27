@@ -7,3 +7,10 @@ __pycache__/
 results/*.jsonl
 results/*.sqlite
 results/checkpoint_*.json
+build/
+
+.env.*
+!.env.example
+.hypothesis/
+*.sqlite-*
+*.db

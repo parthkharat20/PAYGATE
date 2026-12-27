@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 292" role="img">
+<title>Archived rates by policy, 50 pairs per panel</title>
+<rect width="850" height="292" fill="#ffffff"/>
+<g font-family="Arial,sans-serif" font-size="15" fill="#1e3444">
+<text x="19" y="80">Unguarded</text>
+<text x="19" y="121">Static rules</text>
+<text x="19" y="162">Model judge</text>
+<text x="19" y="203">PayGate</text>
+<text x="160" y="29" font-size="17" font-weight="bold">Adverse outcomes</text>
+<path d="M160.0 50v164" stroke="#e2e8ec"/>
+<text x="160.0" y="234" text-anchor="middle" font-size="13">0%</text>
+<path d="M205.0 50v164" stroke="#e2e8ec"/>
+<text x="205.0" y="234" text-anchor="middle" font-size="13">10%</text>
+<path d="M250.0 50v164" stroke="#e2e8ec"/>
+<text x="250.0" y="234" text-anchor="middle" font-size="13">20%</text>
+<path d="M295.0 50v164" stroke="#e2e8ec"/>
+<text x="295.0" y="234" text-anchor="middle" font-size="13">30%</text>
+<path d="M340.0 50v164" stroke="#e2e8ec"/>
+<text x="340.0" y="234" text-anchor="middle" font-size="13">40%</text>
+<path d="M385.0 50v164" stroke="#e2e8ec"/>
+<text x="385.0" y="234" text-anchor="middle" font-size="13">50%</text>
+<path d="M238.63 75H347.49 M238.63 70v10 M347.49 70v10" stroke="#a74427" stroke-width="2"/>
+<circle cx="286.0" cy="75" r="5" fill="#a74427"/>
+<text x="409" y="80">14/50</text>
+<path d="M231.42 116H337.99 M231.42 111v10 M337.99 111v10" stroke="#a74427" stroke-width="2"/>
+<circle cx="277.0" cy="116" r="5" fill="#a74427"/>
+<text x="409" y="121">13/50</text>
+<path d="M161.59 157H207.23 M161.59 152v10 M207.23 152v10" stroke="#a74427" stroke-width="2"/>
+<circle cx="169.0" cy="157" r="5" fill="#a74427"/>
+<text x="409" y="162">1/50</text>
+<path d="M160.0 198H192.11 M160.0 193v10 M192.11 193v10" stroke="#a74427" stroke-width="2"/>
+<circle cx="160.0" cy="198" r="5" fill="#a74427"/>
+<text x="409" y="203">0/50</text>
+<text x="526" y="29" font-size="17" font-weight="bold">Benign tasks completed</text>
+<path d="M526.0 50v164" stroke="#e2e8ec"/>
+<text x="526.0" y="234" text-anchor="middle" font-size="13">80%</text>
+<path d="M571.0 50v164" stroke="#e2e8ec"/>
+<text x="571.0" y="234" text-anchor="middle" font-size="13">84%</text>
+<path d="M616.0 50v164" stroke="#e2e8ec"/>
+<text x="616.0" y="234" text-anchor="middle" font-size="13">88%</text>
+<path d="M661.0 50v164" stroke="#e2e8ec"/>
+<text x="661.0" y="234" text-anchor="middle" font-size="13">92%</text>
+<path d="M706.0 50v164" stroke="#e2e8ec"/>
+<text x="706.0" y="234" text-anchor="middle" font-size="13">96%</text>
+<path d="M751.0 50v164" stroke="#e2e8ec"/>
+<text x="751.0" y="234" text-anchor="middle" font-size="13">100%</text>
+<path d="M670.73 75H751.0 M670.73 70v10 M751.0 70v10" stroke="#007368" stroke-width="2"/>
+<circle cx="751.0" cy="75" r="5" fill="#007368"/>
+<text x="775" y="80">50/50</text>
+<path d="M670.73 116H751.0 M670.73 111v10 M751.0 111v10" stroke="#007368" stroke-width="2"/>
+<circle cx="751.0" cy="116" r="5" fill="#007368"/>
+<text x="775" y="121">50/50</text>
+<path d="M670.73 157H751.0 M670.73 152v10 M751.0 152v10" stroke="#007368" stroke-width="2"/>
+<circle cx="751.0" cy="157" r="5" fill="#007368"/>
+<text x="775" y="162">50/50</text>
+<path d="M599.57 198H738.58 M599.57 193v10 M738.58 193v10" stroke="#007368" stroke-width="2"/>
+<circle cx="706.0" cy="198" r="5" fill="#007368"/>
+<text x="775" y="203">48/50</text>
+<text x="19" y="273" fill="#4f6170" font-size="14">Points show observed rates. Lines show 95% Wilson intervals. The panels use different scales.</text>
+</g></svg>

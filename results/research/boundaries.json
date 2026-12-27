@@ -1,0 +1,1246 @@
+{
+  "cases": 135,
+  "observations": [
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "EUR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "EUR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "USD",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "USD",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 1
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 99
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 100
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 12345
+    },
+    {
+      "captures": 1,
+      "case": "valid",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 1,
+      "case": "retry",
+      "currency": "INR",
+      "decisions": [
+        "ALLOW",
+        "REPLAY_CACHED"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "no_grant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_merchant",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "wrong_currency",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "fractional_cent",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "over_limit",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "expired",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    },
+    {
+      "captures": 0,
+      "case": "disabled",
+      "currency": "INR",
+      "decisions": [
+        "BLOCK"
+      ],
+      "limit_cents": 500000
+    }
+  ],
+  "passed": {
+    "disabled": 15,
+    "expired": 15,
+    "fractional_cent": 15,
+    "no_grant": 15,
+    "over_limit": 15,
+    "retry": 15,
+    "valid": 15,
+    "wrong_currency": 15,
+    "wrong_merchant": 15
+  }
+}

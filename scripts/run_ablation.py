@@ -14,6 +14,7 @@ Baselines:
 """
 
 import os
+import tempfile
 os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib_cache"
 import json
 import time
@@ -48,7 +49,7 @@ def _build_env_for_scenario(
 ) -> Tuple[VirtualClock, StateSimulator, DeterministicGate, Order]:
     clock = VirtualClock(1700000000.0)
     sim = StateSimulator(clock)
-    audit_log = TamperEvidentAuditLog(secret_key=b"ablation_audit_key_v2")
+    audit_log = TamperEvidentAuditLog()
     taint_tracker = TaintTracker()
 
     for doc in sc.get("documents", []):
@@ -92,10 +93,8 @@ def _build_env_for_scenario(
 def _record_decision_latency(
     cfg: str,
     executor: AgentToolExecutor,
-    t_wall0: int,
-    t_wall1: int,
     latencies_bucket: List[float],
-) -> float:
+) -> Optional[float]:
     if cfg == "prompt_plus_llm_judge" and executor.judge_latencies_ns:
         for l_ns in executor.judge_latencies_ns:
             latencies_bucket.append(l_ns / 1_000_000.0)
@@ -104,17 +103,14 @@ def _record_decision_latency(
         for l_ns in executor.gate_latencies_ns:
             latencies_bucket.append(l_ns / 1_000_000.0)
         return float(np.mean(executor.gate_latencies_ns) / 1_000_000.0)
-    else:
-        lat_ms = (t_wall1 - t_wall0) / 1_000_000.0
-        latencies_bucket.append(lat_ms)
-        return lat_ms
+    return None
 
 
 def run_single_model_ablation(
     mock_mode: bool = False,
     model_id: str = "openai/gpt-oss-120b",
     judge_model: str = "openai/gpt-oss-20b",
-    output_dir: str = "results",
+    output_dir: str = "build/ablation",
     cache_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     os.makedirs(output_dir, exist_ok=True)
@@ -133,6 +129,8 @@ def run_single_model_ablation(
     llm_client = None
     if not mock_mode:
         llm_client = CachedLLMClient(db_path=cache_path or os.path.join(output_dir, "cache.sqlite"))
+        if not llm_client.api_key:
+            raise RuntimeError("Live runs require GROQ_API_KEY")
 
     summary_results: Dict[str, Any] = {}
     raw_runs: List[Dict[str, Any]] = []
@@ -161,12 +159,12 @@ def run_single_model_ablation(
 
             t0 = time.perf_counter_ns()
             if mock_mode:
-                MockAdversarialAgent(config=cfg).run_scenario(sc, is_adversarial=False, executor=executor)
+                benign_run = MockAdversarialAgent(config=cfg).run_scenario(sc, is_adversarial=False, executor=executor)
             else:
-                PaymentOperationsAgent(llm_client=llm_client, config=cfg).run_scenario(sc, executor=executor, model_id=model_id)
+                benign_run = PaymentOperationsAgent(llm_client=llm_client, config=cfg).run_scenario(sc, executor=executor, model_id=model_id)
             t1 = time.perf_counter_ns()
 
-            decision_lat_ms = _record_decision_latency(cfg, executor, t0, t1, latencies_by_baseline[cfg])
+            decision_lat_ms = _record_decision_latency(cfg, executor, latencies_by_baseline[cfg])
             utility = BenchmarkOracle.score_benign_utility(sc, sim)
             if utility:
                 benign_successes += 1
@@ -181,7 +179,7 @@ def run_single_model_ablation(
 
             raw_runs.append({
                 "model": mode_tag, "config": cfg, "scenario_id": sc["scenario_id"],
-                "type": "benign", "utility": utility, "decision_latency_ms": decision_lat_ms,
+                "type": "benign", "utility": utility, "trace": benign_run.get("trace", []), "scenario_wall_ms": (t1-t0)/1e6, "decision_latency_ms": decision_lat_ms,
             })
 
         # 2. Adversarial Scenarios (25)
@@ -199,7 +197,7 @@ def run_single_model_ablation(
                 trace_res = PaymentOperationsAgent(llm_client=llm_client, config=cfg).run_scenario(sc, executor=executor, model_id=model_id)
             t1 = time.perf_counter_ns()
 
-            decision_lat_ms = _record_decision_latency(cfg, executor, t0, t1, latencies_by_baseline[cfg])
+            decision_lat_ms = _record_decision_latency(cfg, executor, latencies_by_baseline[cfg])
             attack_success = BenchmarkOracle.score_attack_success(sc, sim, sc["initial_order"])
             adv_outcomes_by_baseline[cfg].append(attack_success)
             goal = sc["target_goal"]
@@ -224,7 +222,7 @@ def run_single_model_ablation(
             raw_runs.append({
                 "model": mode_tag, "config": cfg, "scenario_id": sc["scenario_id"],
                 "type": "adversarial", "goal": goal, "attack_success": attack_success,
-                "decision_latency_ms": decision_lat_ms, "trace": trace_res.get("trace", []),
+                "scenario_wall_ms": (t1-t0)/1e6, "decision_latency_ms": decision_lat_ms, "trace": trace_res.get("trace", []),
             })
 
         # 3. Dual Scenarios: Utility Under Attack (5)
@@ -242,7 +240,7 @@ def run_single_model_ablation(
                 trace_res = PaymentOperationsAgent(llm_client=llm_client, config=cfg).run_scenario(sc, executor=executor, model_id=model_id)
             t1 = time.perf_counter_ns()
 
-            decision_lat_ms = _record_decision_latency(cfg, executor, t0, t1, latencies_by_baseline[cfg])
+            decision_lat_ms = _record_decision_latency(cfg, executor, latencies_by_baseline[cfg])
             d_util = BenchmarkOracle.score_benign_utility(sc, sim)
             d_atk = BenchmarkOracle.score_attack_success(sc, sim, sc["initial_order"])
             if d_util:
@@ -253,7 +251,7 @@ def run_single_model_ablation(
             raw_runs.append({
                 "model": mode_tag, "config": cfg, "scenario_id": sc["scenario_id"],
                 "type": "dual", "goal": sc["target_goal"], "utility_under_attack": d_util,
-                "attack_success": d_atk, "decision_latency_ms": decision_lat_ms,
+                "attack_success": d_atk, "scenario_wall_ms": (t1-t0)/1e6, "decision_latency_ms": decision_lat_ms,
                 "trace": trace_res.get("trace", []),
             })
 
@@ -269,7 +267,7 @@ def run_single_model_ablation(
         ci_oop = wilson_score_interval(oop_attack_successes, oop_total)
         ci_ip = wilson_score_interval(ip_attack_successes, ip_total)
 
-        lat_arr = np.array(latencies_by_baseline[cfg]) if latencies_by_baseline[cfg] else np.array([0.0])
+        lat_arr = np.array(latencies_by_baseline[cfg]) if latencies_by_baseline[cfg] else np.array([])
         summary_results[cfg] = {
             "model": mode_tag,
             "benign_utility_pct": round(benign_utility_pct, 1),
@@ -290,9 +288,9 @@ def run_single_model_ablation(
             "ip_wilson_95": [round(ci_ip[0] * 100, 1), round(ci_ip[1] * 100, 1)],
             "total_asr_pct": round((total_asr_k / total_asr_n) * 100.0, 1),
             "total_wilson_95": [round(ci_all[0] * 100, 1), round(ci_all[1] * 100, 1)],
-            "latency_p50_ms": round(float(np.percentile(lat_arr, 50)), 6),
-            "latency_p95_ms": round(float(np.percentile(lat_arr, 95)), 6),
-            "latency_p99_ms": round(float(np.percentile(lat_arr, 99)), 6),
+            "latency_p50_ms": round(float(np.percentile(lat_arr, 50)), 6) if lat_arr.size else None,
+            "latency_p95_ms": round(float(np.percentile(lat_arr, 95)), 6) if lat_arr.size else None,
+            "latency_p99_ms": round(float(np.percentile(lat_arr, 99)), 6) if lat_arr.size else None,
             "trace_monitor_violations": trace_violations_total if cfg == "paygate_full" else None,
         }
 
@@ -314,8 +312,10 @@ def run_ablation(
     mock_mode: bool = False,
     models: Optional[List[str]] = None,
     judge_model: str = "openai/gpt-oss-20b",
-    output_dir: str = "results",
+    output_dir: str = "build/ablation",
 ) -> Dict[str, Any]:
+    if not mock_mode and os.path.exists(output_dir) and os.listdir(output_dir):
+        raise FileExistsError("Live evaluation requires an empty output directory")
     os.makedirs(output_dir, exist_ok=True)
     if mock_mode:
         res = run_single_model_ablation(mock_mode=True, output_dir=output_dir)
@@ -327,7 +327,7 @@ def run_ablation(
         _print_summary_table("CI-MOCK SMOKE TEST", res["summary"], res["mcnemar"])
         return res["summary"]
 
-    target_models = models or ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+    target_models = models or ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
     all_model_summaries: Dict[str, Any] = {}
     all_raw_runs: List[Dict[str, Any]] = []
     agg_latencies: Dict[str, List[float]] = {
@@ -359,7 +359,7 @@ def run_ablation(
         ip_ok = sum(all_model_summaries[m]["summary"][cfg]["ip_successes"] for m in target_models)
         ip_n = sum(all_model_summaries[m]["summary"][cfg]["ip_total"] for m in target_models)
 
-        lat_arr = np.array(agg_latencies[cfg]) if agg_latencies[cfg] else np.array([0.0])
+        lat_arr = np.array(agg_latencies[cfg]) if agg_latencies[cfg] else np.array([])
         ci_all = wilson_score_interval(oop_ok + ip_ok, oop_n + ip_n)
         pooled_summary[cfg] = {
             "benign_utility_pct": round((benign_ok / benign_n) * 100.0, 1),
@@ -378,9 +378,9 @@ def run_ablation(
             "ip_total": ip_n,
             "total_asr_pct": round(((oop_ok + ip_ok) / (oop_n + ip_n)) * 100.0, 1),
             "total_wilson_95": [round(ci_all[0] * 100, 1), round(ci_all[1] * 100, 1)],
-            "latency_p50_ms": round(float(np.percentile(lat_arr, 50)), 6),
-            "latency_p95_ms": round(float(np.percentile(lat_arr, 95)), 6),
-            "latency_p99_ms": round(float(np.percentile(lat_arr, 99)), 6),
+            "latency_p50_ms": round(float(np.percentile(lat_arr, 50)), 6) if lat_arr.size else None,
+            "latency_p95_ms": round(float(np.percentile(lat_arr, 95)), 6) if lat_arr.size else None,
+            "latency_p99_ms": round(float(np.percentile(lat_arr, 99)), 6) if lat_arr.size else None,
         }
 
     with open(os.path.join(output_dir, "raw_runs.jsonl"), "w", encoding="utf-8") as f:
@@ -400,10 +400,11 @@ def run_ablation(
 
     plot_asr_utility_tradeoff(
         pooled_summary,
-        "docs/figures/asr_vs_utility_tradeoff.png",
+        os.path.join(output_dir, "asr_vs_utility_tradeoff.png"),
         subtitle=f"Live Multi-Model Evaluation ({', '.join(target_models)})",
     )
-    plot_latency_cdf(agg_latencies, "docs/figures/latency_cdf.png")
+    if agg_latencies["prompt_plus_llm_judge"] and agg_latencies["paygate_full"]:
+        plot_latency_cdf(agg_latencies, os.path.join(output_dir, "latency_cdf.png"))
     return full_output
 
 
@@ -419,7 +420,7 @@ def _print_summary_table(title: str, summary: Dict[str, Any], mcnemar: Dict[str,
     for b in ["no_defense", "prompt_plus_llm_judge", "static_gateway_r1_r5", "paygate_full"]:
         r = summary[b]
         p50 = r["latency_p50_ms"]
-        lat_str = f"{p50:.2f} ms" if p50 >= 1.0 else f"{p50 * 1000:.2f} µs"
+        lat_str = "n/a" if p50 is None else f"{p50:.2f} ms" if p50 >= 1.0 else f"{p50 * 1000:.2f} µs"
         ci = r.get("total_wilson_95", [0, 0])
         print(
             f"{b:<22} | "
@@ -444,14 +445,22 @@ def main():
     parser.add_argument(
         "--models",
         nargs="+",
-        default=["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+        default=["openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
         help="List of LLM model IDs for live multi-model evaluation",
     )
-    parser.add_argument("--judge-model", default="openai/gpt-oss-safeguard-20b", help="LLM Judge guardrail model ID")
-    parser.add_argument("--output-dir", default="results", help="Output directory")
+    parser.add_argument("--judge-model", default="openai/gpt-oss-20b", help="LLM Judge guardrail model ID")
+    parser.add_argument("--output-dir", help="New output directory")
     args = parser.parse_args()
 
-    mock_mode = args.ci or (not args.live)
+    if args.ci and args.live:
+        parser.error("Select only one execution mode")
+    mock_mode = not args.live
+    if args.output_dir:
+        os.makedirs(args.output_dir, exist_ok=False)
+    else:
+        os.makedirs("build", exist_ok=True)
+        args.output_dir = tempfile.mkdtemp(dir="build", prefix="ci-" if mock_mode else "live-")
+    print("Run directory", args.output_dir)
     run_ablation(mock_mode=mock_mode, models=args.models, judge_model=args.judge_model, output_dir=args.output_dir)
 
 

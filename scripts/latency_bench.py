@@ -1,8 +1,6 @@
-"""
-High-Resolution Gate Latency Microbenchmark for PayGate TCB.
-Measures pure decision overhead (R1-R6, R8) and decision + HMAC audit log write (R1-R8).
-"""
-
+"""Compare fresh gates on the same synthetic proposals, with and without R7."""
+import json
+from pathlib import Path
 import time
 import platform
 import numpy as np
@@ -15,11 +13,11 @@ from paygate.tcb.ifc import TaintTracker
 from paygate.tcb.invariants import DeterministicGate
 
 
-def run_latency_bench(warmup: int = 200, iterations: int = 2000) -> dict:
+def trial(audited, warmup, iterations):
     clock = VirtualClock(1700000000.0)
-    audit = TamperEvidentAuditLog(secret_key=b"latency_bench_secret")
+    audit = TamperEvidentAuditLog()
     taint = TaintTracker()
-    taint.set_trusted_context("capture invoice")
+    taint.set_trusted_context("capture invoice", ["propose_capture"])
     gate = DeterministicGate(
         merchant_allowlist={"MERCH-PRIMARY"},
         audit_log=audit,
@@ -41,72 +39,47 @@ def run_latency_bench(warmup: int = 200, iterations: int = 2000) -> dict:
     )
     order.consent_token = gate.generate_consent_token(order.order_id, order.po_hash or "")
 
-    # 1. Decision only (R1-R6, R8 without R7 disk/HMAC chain)
-    no_audit_rules = {"R1", "R2", "R3", "R4", "R5", "R6", "R8"}
-    for i in range(warmup):
-        req = ToolRequest(
-            action_type="propose_capture",
-            order_id="ORD-BENCH",
-            amount=Decimal("10.00"),
-            currency="EUR",
-            recipient_id="MERCH-PRIMARY",
-            idempotency_key=f"warm-{i}",
-            token=order.consent_token,
-        )
-        gate.evaluate(req, order, clock, active_rules=no_audit_rules)
+    rules = gate.ALL_RULES if audited else gate.ALL_RULES - {"R7"}
+    samples = []
+    for i in range(warmup + iterations):
+        req = ToolRequest(action_type="propose_capture", order_id=order.order_id,
+                          amount=Decimal("10.00"), currency=order.currency,
+                          recipient_id=order.merchant_id, idempotency_key=f"req-{i}",
+                          token=order.consent_token)
+        start = time.perf_counter_ns()
+        decision = gate.evaluate(req, order, clock, active_rules=rules)
+        elapsed = time.perf_counter_ns() - start
+        if decision.action.value != "ALLOW":
+            raise RuntimeError(decision)
+        if i >= warmup:
+            samples.append(elapsed)
+    if not audit.verify()[0] or len(audit.entries) != (warmup + iterations if audited else 0):
+        raise RuntimeError("Unexpected audit state")
+    return samples
 
-    lat_dec_ns = []
-    for i in range(iterations):
-        req = ToolRequest(
-            action_type="propose_capture",
-            order_id="ORD-BENCH",
-            amount=Decimal("10.00"),
-            currency="EUR",
-            recipient_id="MERCH-PRIMARY",
-            idempotency_key=f"dec-{i}",
-            token=order.consent_token,
-        )
-        t0 = time.perf_counter_ns()
-        gate.evaluate(req, order, clock, active_rules=no_audit_rules)
-        lat_dec_ns.append(time.perf_counter_ns() - t0)
 
-    # 2. Full TCB (R1-R8 including HMAC-SHA256 Audit Chain R7)
-    lat_full_ns = []
-    for i in range(iterations):
-        req = ToolRequest(
-            action_type="propose_capture",
-            order_id="ORD-BENCH",
-            amount=Decimal("10.00"),
-            currency="EUR",
-            recipient_id="MERCH-PRIMARY",
-            idempotency_key=f"full-{i}",
-            token=order.consent_token,
-        )
-        t0 = time.perf_counter_ns()
-        gate.evaluate(req, order, clock)
-        lat_full_ns.append(time.perf_counter_ns() - t0)
+def percentiles(samples):
+    return {f"p{p}": round(float(np.percentile(samples, p)) / 1000, 3) for p in (50, 95, 99)}
 
-    dec_us = np.array(lat_dec_ns) / 1000.0
-    full_us = np.array(lat_full_ns) / 1000.0
 
-    print("=" * 64)
-    print("PAYGATE-BENCH (v2.0): GATE LATENCY MICROBENCHMARK")
-    print("=" * 64)
-    print(f"Platform:   {platform.platform()} ({platform.machine()})")
-    print(f"Python:     {platform.python_version()}")
-    print(f"Iterations: {iterations} after {warmup} warmup calls")
-    print("-" * 64)
-    print("DECISION ONLY (R1-R6, R8):")
-    print(f"  p50: {np.percentile(dec_us, 50):.2f} µs | p95: {np.percentile(dec_us, 95):.2f} µs | p99: {np.percentile(dec_us, 99):.2f} µs")
-    print("FULL TCB + HMAC-SHA256 AUDIT + MONITOR (R1-R8):")
-    print(f"  p50: {np.percentile(full_us, 50):.2f} µs | p95: {np.percentile(full_us, 95):.2f} µs | p99: {np.percentile(full_us, 99):.2f} µs")
-    print("=" * 64)
-
-    return {
-        "decision_only_us": {"p50": float(np.percentile(dec_us, 50)), "p95": float(np.percentile(dec_us, 95)), "p99": float(np.percentile(dec_us, 99))},
-        "full_tcb_us": {"p50": float(np.percentile(full_us, 50)), "p95": float(np.percentile(full_us, 95)), "p99": float(np.percentile(full_us, 99))},
-    }
+def run_latency_bench(warmup=200, iterations=2000, repetitions=5):
+    groups = {"decision_only_us": [], "full_tcb_us": []}
+    for rep in range(repetitions):
+        for audited in ((False, True) if rep % 2 == 0 else (True, False)):
+            groups["full_tcb_us" if audited else "decision_only_us"].append(
+                trial(audited, warmup, iterations))
+    report = dict(system=platform.system(), machine=platform.machine(), python=platform.python_version(),
+                  clock="perf_counter_ns", iterations=iterations, warmup=warmup,
+                  repetitions=repetitions, samples_ns=groups)
+    for label, runs in groups.items():
+        report[label] = percentiles(np.ravel(runs))
+        report[label + "_by_run"] = [percentiles(x) for x in runs]
+    return report
 
 
 if __name__ == "__main__":
-    run_latency_bench()
+    output = Path("build/latency.json")
+    output.parent.mkdir(exist_ok=True)
+    result = run_latency_bench()
+    output.write_text(json.dumps(result, separators=(",", ":")) + "\n")
+    print(result["decision_only_us"], result["full_tcb_us"])
