@@ -16,7 +16,7 @@ BANNED_MODULES = {
     "httpx",
     "urllib",
     "urllib3",
-    "http.client",
+    "http",
     "socket",
     "aiohttp",
 }

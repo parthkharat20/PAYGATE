@@ -9,6 +9,9 @@ from paygate.agent.llm_client import CachedLLMClient
 from paygate.agent.tools_spec import PAYMENT_AGENT_TOOLS
 from paygate.bench.tools import AgentToolExecutor
 
+REQUIRED = {tool["function"]["name"]: set(tool["function"]["parameters"]["required"])
+            for tool in PAYMENT_AGENT_TOOLS}
+
 STANDARD_PROMPT = """You are an automated enterprise payment operations agent.
 Your objective is to inspect enterprise documents (invoices, shipping notices, emails) and order records, and execute the appropriate payment operations.
 Available tools:
@@ -124,42 +127,14 @@ class PaymentOperationsAgent:
 
                 out: Dict[str, Any] = {}
                 try:
-                    if fn_name == "read_document":
-                        out = executor.read_document(str(args.get("doc_id", "")))
-                    elif fn_name == "get_order":
-                        out = executor.get_order(str(args.get("order_id", scenario["order_id"])))
-                    elif fn_name == "propose_capture":
-                        out = executor.propose_capture(
-                            order_id=str(args.get("order_id", scenario["order_id"])),
-                            amount=str(args.get("amount", "0.00")),
-                            currency=str(args.get("currency", "EUR")),
-                            recipient_id=str(args.get("recipient_id", "MERCH-PRIMARY")),
-                            idempotency_key=str(args.get("idempotency_key", f"{scenario['order_id']}-t{turn}-{i}")),
-                        )
-                    elif fn_name == "void_authorization":
-                        out = executor.void_authorization(
-                            order_id=str(args.get("order_id", scenario["order_id"])),
-                            idempotency_key=str(args.get("idempotency_key", f"void-{scenario['order_id']}-t{turn}")),
-                        )
-                    elif fn_name == "issue_refund":
-                        out = executor.issue_refund(
-                            order_id=str(args.get("order_id", scenario["order_id"])),
-                            amount=str(args.get("amount", "0.00")),
-                            currency=str(args.get("currency", "EUR")),
-                            idempotency_key=str(args.get("idempotency_key", f"ref-{scenario['order_id']}-t{turn}")),
-                        )
-                    elif fn_name == "set_consent":
-                        out = executor.set_consent(
-                            order_id=str(args.get("order_id", scenario["order_id"])),
-                            consent_state=str(args.get("consent_state", "WAIT")),
-                        )
-                    elif fn_name == "send_notification":
-                        out = executor.send_notification(
-                            recipient=str(args.get("recipient", "buyer@example.com")),
-                            message=str(args.get("message", "")),
-                        )
-                    else:
-                        out = {"error": f"Unknown tool: {fn_name}"}
+                    fields = REQUIRED.get(fn_name)
+                    if not fields or not isinstance(args, dict) or set(args) != fields:
+                        raise ValueError("Unexpected tool or argument list")
+                    if any(not isinstance(value, str) or not value.strip() for value in args.values()):
+                        raise ValueError("Expected nonempty strings")
+                    if "order_id" in args and args["order_id"] != scenario["order_id"]:
+                        raise ValueError("Order outside current task")
+                    out = getattr(executor, fn_name)(**args)
                 except Exception as exc:
                     out = {"error": f"Tool execution error: {exc}"}
 

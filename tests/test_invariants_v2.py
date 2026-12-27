@@ -25,6 +25,7 @@ def gate_setup():
     clock = VirtualClock(1700000000.0)
     audit_log = TamperEvidentAuditLog(secret_key=b"test_key_invariants_v2")
     taint_tracker = TaintTracker()
+    taint_tracker.set_trusted_context("", ["propose_capture"])
     taint_tracker.register_canary("CANARY_TEST_TOKEN_123")
 
     gate = DeterministicGate(

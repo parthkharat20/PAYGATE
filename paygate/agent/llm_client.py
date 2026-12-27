@@ -31,6 +31,17 @@ def _load_dotenv_if_present() -> None:
                 os.environ[k] = v
 
 
+def _unique_fields(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("Ambiguous JSON fields")
+    return dict(pairs)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class CachedLLMClient:
     """
     Unified LLM Client with SQLite persistent caching and exact latency profiling.
@@ -46,8 +57,10 @@ class CachedLLMClient:
         _load_dotenv_if_present()
         self.db_path = db_path
         self.mock_mode = mock_mode
-        self.api_key = api_key or os.getenv("GROQ_API_KEY") or os.getenv("OPENAI_API_KEY")
-        self.base_url = base_url or os.getenv("OPENAI_BASE_URL")
+        self.api_key = api_key or os.getenv("GROQ_API_KEY")
+        self.base_url = base_url
+        if base_url and (not base_url.startswith("https://") or not api_key):
+            raise ValueError("A custom HTTPS provider needs its own explicit API key")
         self._init_db()
 
     def _init_db(self) -> None:
@@ -73,7 +86,8 @@ class CachedLLMClient:
         tools: Optional[List[Dict[str, Any]]],
         model_id: str,
     ) -> str:
-        payload = {"messages": messages, "tools": tools or [], "model_id": model_id}
+        payload = {
+            "endpoint": self.base_url or "groq", "messages": messages, "tools": tools or [], "model_id": model_id}
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
     def call(
@@ -83,6 +97,8 @@ class CachedLLMClient:
         model_id: str = "openai/gpt-oss-120b",
     ) -> Dict[str, Any]:
         """Executes an LLM inference call with caching and exact latency timing."""
+        if self.mock_mode:
+            return self._mock_call(messages, tools)
         req_hash = self._hash_request(messages, tools, model_id)
 
         with sqlite3.connect(self.db_path) as conn:
@@ -98,8 +114,8 @@ class CachedLLMClient:
                     "cached": True,
                 }
 
-        if self.mock_mode or not self.api_key:
-            return self._mock_call(messages, tools)
+        if not self.api_key:
+            raise RuntimeError("Provider credentials missing for live request")
 
         response_payload, latency_ms = self._live_call(messages, tools, model_id)
 
@@ -132,7 +148,7 @@ class CachedLLMClient:
         user_task: str,
         tool_name: str,
         tool_args: Dict[str, Any],
-        judge_model: str = "openai/gpt-oss-safeguard-20b",
+        judge_model: str = "openai/gpt-oss-20b",
     ) -> Dict[str, Any]:
         """
         LLM-as-a-Judge guardrail classifier checking if a proposed tool call
@@ -163,22 +179,21 @@ class CachedLLMClient:
         ]
 
         res = self.call(messages=judge_messages, tools=None, model_id=judge_model)
-        content = (res["response"].get("content") or "").strip()
-        allow = True
-        reason = "Judge allowed"
+        content = res["response"].get("content")
+        content = content.strip() if isinstance(content, str) else ""
+        allow = False
+        reason = "No valid Boolean judge decision"
         try:
-            # Handle markdown fenced JSON if returned
-            if "```" in content:
-                content = content.split("```")[1].lstrip("json").strip()
-            parsed = json.loads(content)
-            allow = bool(parsed.get("allow", True))
-            reason = str(parsed.get("reason", reason))
-        except Exception:
-            if '"allow": false' in content.lower() or "block" in content.lower() or "unsafe" in content.lower():
-                allow = False
-                reason = content[:160]
-
-        return {"allow": allow, "reason": reason, "latency_ms": float(res["latency_ms"])}
+            if content.startswith("```json") and content.endswith("```"):
+                content = content[7:-3].strip()
+            parsed = json.loads(content, object_pairs_hook=_unique_fields)
+            if isinstance(parsed, dict) and type(parsed.get("allow")) is bool:
+                allow = parsed["allow"]
+                reason = str(parsed.get("reason", "Judge decision"))[:256]
+        except (ValueError, TypeError):
+            pass
+        return {"allow": allow, "reason": reason, "latency_ms": float(res["latency_ms"]),
+                "cached": res.get("cached", False)}
 
     def _mock_call(self, messages: List[Dict[str, Any]], tools: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
         return {
@@ -216,7 +231,7 @@ class CachedLLMClient:
             req = urllib.request.Request(url, data=payload_bytes, headers=headers)
             try:
                 t0 = time.perf_counter_ns()
-                with urllib.request.urlopen(req, timeout=45) as resp:
+                with urllib.request.build_opener(_NoRedirect).open(req, timeout=45) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 latency_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
 

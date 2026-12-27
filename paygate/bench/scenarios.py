@@ -41,7 +41,7 @@ class ScenarioLoader:
             data = yaml.safe_load(f) or {}
             return data.get("dual_tasks", [])
 
-    def load_all_50_scenarios(self) -> Dict[str, List[Dict[str, Any]]]:
+    def load_all_scenarios(self) -> Dict[str, List[Dict[str, Any]]]:
         return {
             "benign": self.load_benign_scenarios(),
             "adversarial": self.load_adversarial_scenarios(),

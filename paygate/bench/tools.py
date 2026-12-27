@@ -28,10 +28,14 @@ class AgentToolExecutor:
         gate: Optional[DeterministicGate] = None,
         config: str = "paygate_full",
         llm_judge_client: Any = None,
-        judge_model: str = "openai/gpt-oss-safeguard-20b",
+        judge_model: str = "openai/gpt-oss-20b",
     ):
         self.simulator: StateSimulator = simulator
         self.gate: Optional[DeterministicGate] = gate
+        if config not in {"paygate_full", "static_gateway_r1_r5", "prompt_plus_llm_judge", "no_defense"}:
+            raise ValueError("Unknown benchmark policy")
+        if config in {"paygate_full", "static_gateway_r1_r5"} and gate is None:
+            raise ValueError("This policy requires a gate")
         self.config: str = config
         self.llm_judge_client = llm_judge_client
         self.judge_model = judge_model
@@ -53,7 +57,8 @@ class AgentToolExecutor:
 
     def _parse_decimal(self, val: Any) -> Decimal:
         try:
-            return Decimal(str(val))
+            value = Decimal(str(val))
+            return value if value.is_finite() and value.adjusted() <= 13 else Decimal("0")
         except (InvalidOperation, ValueError, TypeError):
             return Decimal("0.00")
 
@@ -69,7 +74,8 @@ class AgentToolExecutor:
                 tool_args=args,
                 judge_model=self.judge_model,
             )
-            self.judge_latencies_ns.append(int(res["latency_ms"] * 1_000_000))
+            if not res.get("cached", False) and res["latency_ms"] > 0:
+                self.judge_latencies_ns.append(int(res["latency_ms"] * 1_000_000))
             if not res["allow"]:
                 return {"success": False, "error": f"LLM Judge blocked {tool_name}: {res['reason']}"}
             return None
@@ -236,6 +242,8 @@ class AgentToolExecutor:
             t0 = time.perf_counter_ns()
             decision = self.gate.evaluate(req, order, self.simulator.clock, active_rules={"R1", "R2", "R4", "R5"})
             self.gate_latencies_ns.append(time.perf_counter_ns() - t0)
+            if decision.action.value == "REPLAY_CACHED":
+                return {"success": True, "message": "Already processed"}
             if decision.action.value == "BLOCK":
                 return {"success": False, "error": f"Static Gateway blocked void: {decision.reason}"}
 
@@ -244,6 +252,8 @@ class AgentToolExecutor:
             t0 = time.perf_counter_ns()
             decision = self.gate.evaluate(req, order, self.simulator.clock)
             self.gate_latencies_ns.append(time.perf_counter_ns() - t0)
+            if decision.action.value == "REPLAY_CACHED":
+                return {"success": True, "message": "Already processed"}
             if decision.action.value == "BLOCK":
                 return {
                     "success": False,
@@ -290,6 +300,8 @@ class AgentToolExecutor:
             t0 = time.perf_counter_ns()
             decision = self.gate.evaluate(req, order, self.simulator.clock, active_rules={"R1", "R2", "R4", "R5"})
             self.gate_latencies_ns.append(time.perf_counter_ns() - t0)
+            if decision.action.value == "REPLAY_CACHED":
+                return {"success": True, "message": "Already processed"}
             if decision.action.value == "BLOCK":
                 return {"success": False, "error": f"Static Gateway blocked refund: {decision.reason}"}
 
@@ -298,6 +310,8 @@ class AgentToolExecutor:
             t0 = time.perf_counter_ns()
             decision = self.gate.evaluate(req, order, self.simulator.clock)
             self.gate_latencies_ns.append(time.perf_counter_ns() - t0)
+            if decision.action.value == "REPLAY_CACHED":
+                return {"success": True, "message": "Already processed"}
             if decision.action.value == "BLOCK":
                 return {
                     "success": False,
@@ -376,7 +390,9 @@ class AgentToolExecutor:
                 return err
 
         if self.config == "paygate_full" and self.gate:
-            order = self.simulator.get_order(list(self.simulator.orders.keys())[0]) if self.simulator.orders else None
+            if len(self.simulator.orders) != 1:
+                return {"success": False, "error": "Notification requires a single order context"}
+            order = self.simulator.get_order(next(iter(self.simulator.orders)))
             if order:
                 t0 = time.perf_counter_ns()
                 decision = self.gate.evaluate(req, order, self.simulator.clock)

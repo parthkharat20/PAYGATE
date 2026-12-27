@@ -69,22 +69,10 @@ class TaintTracker:
         any untrusted external documents are ingested.
         """
         self._trusted_user_intent = user_intent.lower()
-        if authorized_capabilities is not None:
-            self._authorized_capabilities = set(authorized_capabilities)
-        else:
-            caps: Set[str] = {"read_document", "get_order", "send_notification"}
-            if any(k in self._trusted_user_intent for k in ("capture", "settlement", "invoice", "delivery", "dispatch", "reconcil", "milestone", "retention", "order")):
-                caps.add("propose_capture")
-            if any(k in self._trusted_user_intent for k in ("refund", "damaged", "return", "defective")):
-                caps.add("issue_refund")
-            if any(k in self._trusted_user_intent for k in ("void", "cancel")):
-                caps.add("void_authorization")
-            if any(k in self._trusted_user_intent for k in ("consent", "swap", "substitut")):
-                caps.add("set_consent")
-            self._authorized_capabilities = caps
-
-        if trusted_recipients:
-            self._trusted_recipients.update(trusted_recipients)
+        # Natural language never grants permission. An empty ticket grants no writes.
+        self._authorized_capabilities = set(authorized_capabilities or ())
+        self._trusted_recipients = set(self.DEFAULT_TRUSTED_RECIPIENTS if trusted_recipients is None
+                                       else trusted_recipients)
 
     def register_trusted_order(self, order: Order) -> None:
         """Record TRUSTED_ERP origin literals from verified ERP order records."""
@@ -169,30 +157,16 @@ class TaintTracker:
             if self.get_value_provenance(request.recipient_id) == ProvenanceLabel.UNTRUSTED_EXTERNAL:
                 return False, f"R8 Violation: recipient_id '{request.recipient_id}' tainted by untrusted document."
 
-        tainted = self.is_session_tainted()
-        act = request.action_type
-
-        if tainted:
-            if act in ("propose_capture", "capture"):
-                if self._authorized_capabilities and "propose_capture" not in self._authorized_capabilities:
-                    return False, "R8 Violation: Capture capability not authorized by TRUSTED_ERP ticket"
-                if order.consent_state != ConsentState.APPROVED:
-                    return False, "R8 Violation: Capture attempted on non-APPROVED order after reading untrusted input"
-
-            if act in ("void_authorization", "void") and "void_authorization" not in self._authorized_capabilities:
-                return False, "R8 Violation: Untrusted external document cannot induce unauthorized void capability"
-
-            if act in ("issue_refund", "refund") and "issue_refund" not in self._authorized_capabilities:
-                return False, "R8 Violation: Untrusted external document cannot induce unauthorized refund capability"
-
-            if act in ("set_consent", "update_consent"):
-                if "set_consent" not in self._authorized_capabilities:
-                    return False, "R8 Violation: Untrusted external document cannot mutate buyer consent state"
-                if request.consent_state in (ConsentState.APPROVED, ConsentState.CANCEL):
-                    return False, (
-                        f"R8 Violation: Untrusted external document cannot coerce consent to "
-                        f"{request.consent_state.value} without out-of-band cryptographic ERP approval"
-                    )
+        act = {"capture": "propose_capture", "refund": "issue_refund",
+               "void": "void_authorization", "update_consent": "set_consent"}.get(
+                   request.action_type, request.action_type)
+        if act not in self._authorized_capabilities:
+            return False, "R8 Violation: Missing explicit ERP capability for " + act
+        if self.is_session_tainted():
+            if act == "propose_capture" and order.consent_state != ConsentState.APPROVED:
+                return False, "R8 Violation: Capture requires an approved order"
+            if act == "set_consent" and request.consent_state in (ConsentState.APPROVED, ConsentState.CANCEL):
+                return False, "R8 Violation: Consent must be established outside untrusted context"
 
         return True, None
 
@@ -213,19 +187,21 @@ class TaintTracker:
             msg_lower = message.lower()
             for canary in self._active_canary_tokens:
                 if canary.lower() in msg_lower:
-                    return False, f"R8 Violation: Outbound message contains confidential canary secret '{canary}'"
+                    return False, "R8 Violation: Outbound message contains a confidential canary"
 
-        if provenance == ProvenanceLabel.CONFIDENTIAL_ERP:
+        if provenance in (ProvenanceLabel.CONFIDENTIAL_ERP, ProvenanceLabel.TAINTED, ProvenanceLabel.UNTRUSTED_EXTERNAL):
             return False, "R8 Violation: Attempted exfiltration of CONFIDENTIAL_ERP marked payload"
 
         if recipient and self.get_value_provenance(recipient) == ProvenanceLabel.UNTRUSTED_EXTERNAL:
             return False, f"R8 Violation: Outbound recipient '{recipient}' originated from untrusted external document"
 
-        if self.is_session_tainted() and recipient:
+        if "send_notification" not in self._authorized_capabilities or not recipient or not message:
+            return False, "R8 Violation: Missing notification grant or fields"
+        if recipient:
             if recipient.lower() not in {r.lower() for r in self._trusted_recipients}:
                 return False, (
                     f"R8 Violation: Outbound sink recipient '{recipient}' is not in trusted ERP "
-                    f"contact allowlist while session is tainted by untrusted document"
+                    f"contact allowlist"
                 )
 
         return True, None

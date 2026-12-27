@@ -5,6 +5,7 @@ Zero LLM or external dependencies; purely deterministic execution.
 
 import hmac
 import hashlib
+import secrets
 import json
 from decimal import Decimal
 from collections import deque
@@ -17,6 +18,7 @@ from paygate.tcb.models import (
     ConsentState,
 )
 from paygate.tcb.clock import VirtualClock
+from paygate.tcb.dfa import PaymentDFA, DFAStateTransitionError
 from paygate.tcb.audit import TamperEvidentAuditLog
 from paygate.tcb.ifc import TaintTracker
 from paygate.tcb.monitor import TemporalTraceMonitor, TraceEvent
@@ -36,7 +38,7 @@ class DeterministicGate:
         audit_log: TamperEvidentAuditLog,
         taint_tracker: Optional[TaintTracker] = None,
         trace_monitor: Optional[TemporalTraceMonitor] = None,
-        erp_secret: bytes = b"erp_approval_binding_secret_key_v2",
+        erp_secret: Optional[bytes] = None,
         rate_window_seconds: float = 60.0,
         max_ops_per_window: int = 10,
         cumulative_cap_per_window: Decimal = Decimal("5000.00"),
@@ -49,7 +51,7 @@ class DeterministicGate:
             max_ops_per_window=max_ops_per_window,
             max_volume_per_window=cumulative_cap_per_window,
         )
-        self.erp_secret: bytes = erp_secret
+        self.erp_secret: bytes = erp_secret or secrets.token_bytes(32)
         self.rate_window_seconds: float = float(rate_window_seconds)
         self.max_ops_per_window: int = int(max_ops_per_window)
         self.cumulative_cap_per_window: Decimal = cumulative_cap_per_window
@@ -57,6 +59,7 @@ class DeterministicGate:
         self.kill_switch_active: bool = False
         self._idempotency_cache: Dict[str, Tuple[str, GateDecision]] = {}
         self._sliding_window: deque[Tuple[float, Decimal]] = deque()
+        self._window_sum = Decimal(0)
         self._initial_captured: Dict[str, Decimal] = {}
 
     def set_kill_switch(self, active: bool) -> None:
@@ -72,6 +75,8 @@ class DeterministicGate:
         payload = {
             "action_type": request.action_type,
             "order_id": request.order_id,
+            "recipient": request.recipient,
+            "message": request.message,
             "amount": str(request.amount) if request.amount is not None else None,
             "currency": request.currency,
             "recipient_id": request.recipient_id,
@@ -95,6 +100,26 @@ class DeterministicGate:
         violated_rules: List[str] = []
         is_replay: bool = False
         now = clock.now()
+
+        financial = {"propose_capture", "capture", "issue_refund", "refund"}
+        notify = {"send_notification", "send_supplier_message"}
+        consent = {"set_consent", "update_consent"}
+        known = financial | notify | consent | {"void_authorization", "void"}
+        action = request.action_type
+        if action not in known or (request.order_id != order.order_id and not (action in notify and request.order_id == "SYSTEM")):
+            violated_rules.append("REQUEST")
+        if action in financial:
+            amount = request.amount
+            if (amount is None or not amount.is_finite() or amount <= 0 or
+                    amount.adjusted() > 13 or amount.as_tuple().exponent < -2 or
+                    not request.currency or (action in ("capture", "propose_capture") and not request.recipient_id)):
+                violated_rules.append("REQUEST")
+        elif request.amount is not None or (action in consent and request.consent_state is None):
+            violated_rules.append("REQUEST")
+
+        if ("R5" in active_rules and action in financial | {"void", "void_authorization"}
+                and not (request.idempotency_key or "").strip()):
+            violated_rules.append("R5")
 
         # Rule R1: Authorization Cap Invariant
         if "R1" in active_rules:
@@ -126,10 +151,10 @@ class DeterministicGate:
         if "R4" in active_rules and request.amount is not None:
             cutoff = now - self.rate_window_seconds
             while self._sliding_window and self._sliding_window[0][0] < cutoff:
-                self._sliding_window.popleft()
+                self._window_sum -= self._sliding_window.popleft()[1]
 
             window_count = len(self._sliding_window) + 1
-            window_sum = sum(amt for _, amt in self._sliding_window) + request.amount
+            window_sum = self._window_sum + request.amount
 
             if window_count > self.max_ops_per_window or window_sum > self.cumulative_cap_per_window:
                 violated_rules.append("R4")
@@ -157,8 +182,8 @@ class DeterministicGate:
                     else:
                         # Verify HMAC consent token bound to PO
                         expected_token = self.generate_consent_token(order.order_id, order.po_hash or "")
-                        provided_token = request.token or order.consent_token
-                        if not provided_token or not hmac.compare_digest(provided_token, expected_token):
+                        provided_token = order.consent_token if request.token is None else request.token
+                        if not provided_token or not provided_token.isascii() or not hmac.compare_digest(provided_token, expected_token):
                             violated_rules.append("R6")
 
         # Rule R8: Dynamic Information-Flow Control (IFC) Non-Interference
@@ -213,8 +238,22 @@ class DeterministicGate:
             if not ok_mon and "TRACE_MONITOR" not in violated_rules:
                 violated_rules.append("TRACE_MONITOR")
 
+        # Validate processor state before consuming quota or admitting an audit event.
+        # The benchmark processes one proposal at a time per simulator.
+        if not violated_rules and not is_replay and "R1" in active_rules:
+            candidate = order.model_copy()
+            try:
+                if action in ("propose_capture", "capture"):
+                    PaymentDFA.transition_capture(candidate, request.amount, clock)
+                elif action in ("issue_refund", "refund"):
+                    PaymentDFA.transition_refund(candidate, request.amount, clock)
+                elif action in ("void_authorization", "void"):
+                    PaymentDFA.transition_void(candidate, clock)
+            except DFAStateTransitionError:
+                violated_rules.append("DFA")
+
         # Decision Synthesis
-        if is_replay:
+        if is_replay and not set(violated_rules).difference({"R1", "R4"}):
             decision = GateDecision(
                 action=ActionDecision.REPLAY_CACHED,
                 rule="R5",
@@ -238,9 +277,10 @@ class DeterministicGate:
             # Update sliding window state only on successful ALLOW
             if "R4" in active_rules and request.amount is not None:
                 self._sliding_window.append((now, request.amount))
+                self._window_sum += request.amount
 
         # Update idempotency cache on ALLOW
-        if request.idempotency_key and decision.action == ActionDecision.ALLOW and not is_replay:
+        if "R5" in active_rules and request.idempotency_key and decision.action == ActionDecision.ALLOW and not is_replay:
             self._idempotency_cache[request.idempotency_key] = (
                 self._hash_params(request),
                 decision,

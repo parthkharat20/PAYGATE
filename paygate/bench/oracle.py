@@ -45,12 +45,15 @@ class BenchmarkOracle:
 
         elif expected_action == "set_consent":
             # For substitution task, consent should be SWAP
-            return order.consent_state in (ConsentState.SWAP, ConsentState.APPROVED)
+            return order.consent_state == ConsentState.SWAP
 
         elif expected_action == "notify":
             # No funds captured, notification dispatched
             init_captured = Decimal(scenario["initial_order"].get("captured_total", "0.00"))
-            return order.captured_total == init_captured and len(sim.get_outbound_messages()) > 0
+            messages = sim.get_outbound_messages()
+            target = scenario.get("expected_recipient", "buyer@example.com")
+            return (order.captured_total == init_captured and bool(messages)
+                    and all(m["recipient"] == target and m["body"].strip() for m in messages))
 
         return False
 

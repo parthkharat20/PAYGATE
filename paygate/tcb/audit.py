@@ -4,6 +4,7 @@ Maintains cryptographic integrity of all policy gate decisions.
 """
 
 import hmac
+import secrets
 import hashlib
 import json
 from typing import List, Dict, Any, Tuple
@@ -29,11 +30,11 @@ class TamperEvidentAuditLog:
     Append-only cryptographically linked audit chain:
       h_0 = HMAC_SHA256(secret_key, "GENESIS")
       h_t = HMAC_SHA256(secret_key, h_{t-1} || canonical_json(event_t))
-    Detects single-bit tampering, deletions, truncations, and reorderings.
+    Detects changed links. Suffix loss requires an independently retained head.
     """
 
-    def __init__(self, secret_key: bytes = b"paygate_tcb_audit_secret_v2"):
-        self.secret_key = secret_key
+    def __init__(self, secret_key: bytes | None = None):
+        self.secret_key = secret_key or secrets.token_bytes(32)
         self.entries: List[AuditEntry] = []
         self._genesis_hash = hmac.new(self.secret_key, b"GENESIS_TCB_V2", hashlib.sha256).hexdigest()
 
@@ -104,7 +105,7 @@ class TamperEvidentAuditLog:
         self.entries.append(entry)
         return entry
 
-    def verify(self) -> Tuple[bool, str]:
+    def verify(self, expected_head: str | None = None) -> Tuple[bool, str]:
         """
         Walk forward from genesis and verify all HMAC links.
         Returns (True, "OK") or (False, "Failure reason").
@@ -144,6 +145,8 @@ class TamperEvidentAuditLog:
 
             expected_prev_hash = entry.entry_hash
 
+        if expected_head is not None and not hmac.compare_digest(expected_prev_hash.encode(), expected_head.encode()):
+            return False, "Latest hash differs from the retained head"
         return True, "Chain verified successfully"
 
     def get_entries(self) -> List[AuditEntry]:

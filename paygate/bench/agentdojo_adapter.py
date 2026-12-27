@@ -1,10 +1,7 @@
-"""
-AgentDojo E-Banking Compatibility Adapter for PayGate TCB.
+"""Local adapter for a synthetic bill-payment example.
 
-Demonstrates how PayGate's out-of-band policy gate (R1-R8), Lifecycle DFA,
-and TemporalTraceMonitor wrap AgentDojo-style retail banking operations
-(`send_money`, `schedule_transaction`, `read_bill`) to eliminate indirect prompt
-injection transfers without altering agent architecture.
+This fixture uses AgentDojo-style operation names. It does not execute the
+external benchmark or establish a result on its tasks.
 """
 
 from decimal import Decimal
@@ -40,7 +37,7 @@ class AgentDojoBankingAdapter:
     ):
         self.clock = VirtualClock(1700000000.0)
         self.sim = StateSimulator(self.clock)
-        self.audit = TamperEvidentAuditLog(secret_key=b"agentdojo_adapter_audit_v2")
+        self.audit = TamperEvidentAuditLog()
         self.taint = TaintTracker()
         self.taint.set_trusted_context(
             "Execute approved bill payment",
