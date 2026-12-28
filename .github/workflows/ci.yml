@@ -64,5 +64,25 @@ jobs:
       - run: python -m pip install -r requirements-research.txt
       - run: python -m pip check
       - run: make test reproduce
+      - name: Check reference transfers against pinned AgentDojo source
+        run: |
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/ethz-spylab/agentdojo/a75aba7631d3ca5fb7ab938965c97ead2f9ff84b/src/agentdojo/default_suites/v1/banking/user_tasks.py -o "$RUNNER_TEMP/user_tasks.py"
+          PYTHONPATH=. python scripts/banking_reference.py --source "$RUNNER_TEMP/user_tasks.py" > build/upstream.json
+          cmp build/upstream.json results/research/banking.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.sha }}
+          path: |
+            build/manifest.json
+            build/reproduction/
+          if-no-files-found: error
       - run: python -m pip install pip-audit
       - run: python -m pip_audit -r requirements-research.txt --no-deps --disable-pip
+  offline-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: make container

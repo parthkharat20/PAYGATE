@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "paygate-bench"
-version = "2.0.0"
+version = "2.1.0"
 description = "A benchmark and out-of-band Trusted Computing Base for tool-augmented payment agents under indirect prompt injection"
 readme = "README.md"
 requires-python = ">=3.11"

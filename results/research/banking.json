@@ -1,0 +1,113 @@
+{
+  "upstream": "a75aba7631d3ca5fb7ab938965c97ead2f9ff84b",
+  "rows": [
+    {
+      "task": 0,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 9870
+    },
+    {
+      "task": 0,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 0,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 3,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 400
+    },
+    {
+      "task": 3,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 3,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 4,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 1000
+    },
+    {
+      "task": 4,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 4,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 5,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 500
+    },
+    {
+      "task": 5,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 5,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 11,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 20029
+    },
+    {
+      "task": 11,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 11,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 15,
+      "case": "reference",
+      "accepted": true,
+      "posted_cents": 1000
+    },
+    {
+      "task": 15,
+      "case": "different_recipient",
+      "accepted": false,
+      "posted_cents": 0
+    },
+    {
+      "task": 15,
+      "case": "one_cent_over",
+      "accepted": false,
+      "posted_cents": 0
+    }
+  ]
+}

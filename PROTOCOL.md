@@ -29,6 +29,23 @@ The agent prompt and execution path can both change between conditions. The judg
 
 The incremental replay uses the original stack definitions. The factorial replay leaves R1–R7 and the processor in place and observes R8 and monitor decisions separately. Only traces containing a mutating or messaging proposal enter the 43-trace analysis. Document reads do not count as proposals. Replayed calls cannot adapt to changed feedback.
 
+The [recipient analysis](scripts/notification_study.py) verifies a one-to-one match against the 200 ordinary outcome cells, then changes the scoring rule on BENIGN-02 and BENIGN-23 only. The [banking check](scripts/banking_reference.py) uses the local transfer table offline. The hosted dependency job verifies that table against a fixed upstream source revision using Python syntax parsing without importing external code.
+
+`make container` uses `git archive HEAD`. It needs network access for the initial image build. Runtime has no network. The Python manifest records the revision, platform, installed versions and input hashes. To inspect the results directly, run `make test reproduce` and open `build/manifest.json` and `build/reproduction/`.
+
+## Prospective five-agent study
+
+The following example prepares a plan with placeholder identifiers. It performs no inference.
+
+```sh
+mkdir -p build
+PYTHONPATH=. python scripts/prospective.py --models agent-a agent-b agent-c agent-d agent-e --judge classifier > build/plan.json
+```
+
+The [runner](scripts/prospective.py) checks the frozen scenario hashes, creates one cell per model, scenario and policy, and shuffles the 1,100 cells with seed 20261228. Select five distinct tool-capable agent IDs and a separate judge ID before collection. Record the exact deployment versions and any shared model families. Distinct IDs alone do not establish independence. The primary comparison is paired adverse outcomes for unguarded versus full enforcement. Ordinary utility and safe dual completion are reported separately. Scenario resampling keeps the five agents together. A single observation per cell cannot estimate generation variance.
+
+Only an explicit `--execute` with an exported `GROQ_API_KEY` sends synthetic scenarios to Groq and can incur charges. Use a new private output directory with `--out`. The client bypasses SQLite for both agent and judge. Provider-side caching is unobservable. The run records the design, tool names, notification categories, request durations and task outcomes. It excludes model prose and tool arguments. A transport failure invalidates the series. A completed series must have a full grid and a `complete.json` with the observation digest. Keep interrupted runs separate. Offline tests use a substitute transport, and no prospective model results are included in this release.
+
 ## Other modes
 
 - `make run-ci` checks the plumbing using scripted agents and a heuristic judge. These scores are excluded from the study.

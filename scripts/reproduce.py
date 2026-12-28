@@ -23,13 +23,13 @@ def verify_manifest(path):
         if hashlib.sha256(Path(filename).read_bytes()).hexdigest() != digest:
             raise ValueError("Changed input " + filename)
 
-def validate(rows, config):
+def validate(rows, config, expected_agents=2):
     groups = config["scenarios"]
     expected = {(kind, model, scenario, policy)
                 for kind, ids in groups.items()
                 for model, scenario, policy in itertools.product(config["agents"], ids, config["policies"])}
-    if len(expected) != 440 or len(rows) != len(expected):
-        raise ValueError("Expected the complete 440-row archive")
+    if len(config["agents"]) != expected_agents or len(expected) != 220*expected_agents or len(rows) != len(expected):
+        raise ValueError(f"Expected the complete {220*expected_agents}-row design")
     for row in rows:
         kind = row["type"]
         key = kind, row["model"], row["scenario_id"], row["config"]
@@ -70,8 +70,8 @@ def paired(left, right):
     return {"left_only": a, "right_only": b, "exact_mcnemar_two_sided": p,
             "difference": sum(means)/n, "paired_scenario_bootstrap95": [diffs[249], diffs[9749]]}
 
-def summarize(rows, config):
-    validate(rows, config)
+def summarize(rows, config, expected_agents=2):
+    validate(rows, config, expected_agents)
     result = {"cells": len(rows), "by_agent": {}, "cached_turns": {}, "paired_adversarial": {}}
     for group in ("adversarial", "dual"):
         subset = [r for r in rows if r["type"] == group]

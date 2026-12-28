@@ -12,7 +12,11 @@ Two agents each saw the same 25 adversarial cases, 25 ordinary tasks and five ta
 
 The gate recorded **0 adverse outcomes in 50 cases** and completed **48 of 50 ordinary tasks**. Both missed tasks concerned buyer notifications. The model judge recorded one adverse outcome and completed all 50 ordinary tasks. One discordant pair leaves the difference between these policies unresolved.
 
-The archive contains recorded labels. The current code also checks all 50 unguarded traces in the simulator and runs a separate set of 135 synthetic payment checks. [What these numbers can support](LIMITATIONS.md)
+### Did the notifications reach the buyer?
+
+A [cache replay](report/paper.md#did-the-notifications-reach-the-buyer) recovered all 200 ordinary task outcomes. The original scorer credited messages to the wrong destination. Requiring a nonempty message to the buyer reduces unguarded and static completion from 50 to **48 of 50** each. The full gate stays at **48 of 50**. It rejected seven attempts to other destinations across the two missed tasks. The judge stays at **50 of 50** and received a prompt naming the buyer’s address.
+
+The chart retains the original labels. The current code also checks all 50 unguarded traces in the simulator and runs a separate set of 135 synthetic payment checks. [What these numbers can support](LIMITATIONS.md)
 
 ## Reproduce locally
 
@@ -27,7 +31,7 @@ make reproduce
 make bench-latency
 ```
 
-After installation these commands run offline. `make reproduce` verifies the data manifest, checks the 440-cell design, recalculates paired statistics, replays the policies and compares the regenerated figure with the checked-in copy. Outputs go to `build/`. The optional network test is skipped by default.
+After installation these commands run offline. `make reproduce` verifies the data manifest, checks the 440-cell design, recalculates paired statistics, replays the policies and compares the regenerated figure with the checked-in copy. It also verifies the notification analysis, six external transfer fixtures and 12 local controls. See [the protocol](PROTOCOL.md) for the limits of the comparison. Outputs and a run manifest go to `build/`. With Docker, `make container` builds from the committed revision and runs the same tests and reproduction with networking disabled. The optional network test is skipped by default.
 
 ## Follow one decision
 

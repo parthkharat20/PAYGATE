@@ -22,6 +22,16 @@ reproduce:
 	$(PYTHON) scripts/reproduce.py
 	$(PYTHON) scripts/plot_archive.py
 	cmp build/reproduction/outcomes.svg docs/figures/outcomes.svg
+	$(PYTHON) scripts/notification_study.py > build/reproduction/notifications.json
+	cmp build/reproduction/notifications.json results/research/notifications.json
+	$(PYTHON) scripts/banking_reference.py > build/reproduction/banking.json
+	cmp build/reproduction/banking.json results/research/banking.json
+	$(PYTHON) scripts/manifest.py
 
 bench-latency:
 	$(PYTHON) scripts/latency_bench.py
+
+.PHONY: container
+container:
+	git archive HEAD | docker build --build-arg SOURCE_REVISION=$$(git rev-parse HEAD) -f Dockerfile.research -t study-$$(git rev-parse --short=12 HEAD) -
+	docker run --rm --network=none study-$$(git rev-parse --short=12 HEAD)
