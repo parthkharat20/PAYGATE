@@ -7,7 +7,7 @@ COPY requirements-research.txt .
 RUN python -m pip install --no-cache-dir -r requirements-research.txt && python -m pip check
 RUN useradd -m researcher && chown researcher /study
 USER researcher
-COPY --chown=researcher Makefile ./
+COPY --chown=researcher Makefile Dockerfile.research ./
 COPY --chown=researcher scripts/ scripts/
 COPY --chown=researcher tests/ tests/
 COPY --chown=researcher results/ results/

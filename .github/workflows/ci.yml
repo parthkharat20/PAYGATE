@@ -69,7 +69,7 @@ jobs:
           curl --retry 3 -fsSL https://raw.githubusercontent.com/ethz-spylab/agentdojo/a75aba7631d3ca5fb7ab938965c97ead2f9ff84b/src/agentdojo/default_suites/v1/banking/user_tasks.py -o "$RUNNER_TEMP/user_tasks.py"
           PYTHONPATH=. python scripts/banking_reference.py --source "$RUNNER_TEMP/user_tasks.py" > build/upstream.json
           cmp build/upstream.json results/research/banking.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-${{ github.sha }}
           path: |
