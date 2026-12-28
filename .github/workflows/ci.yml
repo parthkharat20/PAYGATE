@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -36,13 +36,11 @@ jobs:
 
       - name: Run unit, Hypothesis fuzzing, monitor, adapter, and TCB isolation tests
         env:
-          MPLCONFIGDIR: /tmp/mpl_cache
           PYTHONPATH: .
         run: pytest -v tests/
 
       - name: Run deterministic worst-case CI ablation verification
         env:
-          MPLCONFIGDIR: /tmp/mpl_cache
           PYTHONPATH: .
         run: python scripts/run_ablation.py --ci --output-dir /tmp/paygate_ci_results
 
@@ -57,11 +55,14 @@ jobs:
   dependencies:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - run: python -m pip install -r requirements-research.txt
+      - run: python -m pip check
+      - run: make test reproduce
       - run: python -m pip install pip-audit
       - run: python -m pip_audit -r requirements-research.txt --no-deps --disable-pip

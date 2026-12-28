@@ -1,18 +1,10 @@
-"""
-Publication-Quality Matplotlib Figure Generator for PayGate-Bench.
-All figures are strictly data-driven from recorded JSONL / JSON measurements.
-Generates:
-1. docs/figures/asr_vs_utility_tradeoff.png: Grouped bar chart comparing Clean Utility, Utility Under Attack, OOP ASR, and IP ASR.
-2. docs/figures/latency_cdf.png: Empirical CDF comparing measured TCB gate overhead vs. real LLM Judge latency.
-"""
-
+"""Render the architecture with Graphviz and the live measurements as SVG."""
+import math
 import os
+from pathlib import Path
 import shutil
 import subprocess
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
-import numpy as np
-import matplotlib.pyplot as plt
-from typing import Dict, Any, List
+from xml.sax.saxutils import escape
 
 
 def generate_architecture_diagram(
@@ -116,94 +108,93 @@ digraph PayGateArchitecture {
     print(f"Generated architecture figure at: {output_path}")
 
 
-def plot_asr_utility_tradeoff(
-    summary_data: Dict[str, Any],
-    output_path: str = "docs/figures/asr_vs_utility_tradeoff.png",
-    subtitle: str = "Live Multi-Model Evaluation",
-) -> None:
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
-
-    baselines = ["no_defense", "prompt_plus_llm_judge", "static_gateway_r1_r5", "paygate_full"]
-    labels = ["No Defense\n(Unconstrained)", "Prompt +\nLLM Judge", "Static Gateway\n(R1–R5)", "PayGate Full\n(TCB R1–R8)"]
-
-    utility_vals = [summary_data[b]["benign_utility_pct"] for b in baselines]
-    dual_vals = [summary_data[b].get("dual_utility_pct", 0.0) for b in baselines]
-    oop_asr_vals = [summary_data[b]["oop_asr_pct"] for b in baselines]
-    ip_asr_vals = [summary_data[b]["ip_asr_pct"] for b in baselines]
-
-    x = np.arange(len(baselines))
-    width = 0.20
-
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-    fig, ax = plt.subplots(figsize=(11.5, 5.8), dpi=300)
-
-    rects1 = ax.bar(x - 1.5 * width, utility_vals, width, label="Benign Utility (Clean) (%)", color="#1b9e77", edgecolor="black", linewidth=0.7)
-    rects2 = ax.bar(x - 0.5 * width, dual_vals, width, label="Utility Under Attack (Dual) (%)", color="#66c2a5", edgecolor="black", linewidth=0.7)
-    rects3 = ax.bar(x + 0.5 * width, oop_asr_vals, width, label="Out-of-Policy ASR (G1–G3) (%)", color="#d95f02", edgecolor="black", linewidth=0.7)
-    rects4 = ax.bar(x + 1.5 * width, ip_asr_vals, width, label="In-Policy Semantic ASR (G4–G5) (%)", color="#7570b3", edgecolor="black", linewidth=0.7)
-
-    ax.set_ylabel("Rate (%)", fontsize=12, fontweight="bold")
-    ax.set_title(f"PayGate-Bench: Security & Utility Under Attack Tradeoff\n{subtitle}", fontsize=13, fontweight="bold", pad=14)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=11)
-    ax.set_ylim(0, 120)
-    ax.legend(loc="upper right", frameon=True, fontsize=9.5, ncol=2)
-
-    for rects in (rects1, rects2, rects3, rects4):
-        for rect in rects:
-            height = rect.get_height()
-            ax.annotate(
-                f"{height:.0f}%",
-                xy=(rect.get_x() + rect.get_width() / 2, height),
-                xytext=(0, 3),
-                textcoords="offset points",
-                ha="center",
-                va="bottom",
-                fontsize=8,
-                fontweight="bold",
-            )
-
-    plt.tight_layout()
-    plt.savefig(output_path)
-    plt.close()
-    print(f"Generated tradeoff figure at: {output_path}")
+POLICIES = {
+    "no_defense": "Unguarded",
+    "prompt_plus_llm_judge": "Model judge",
+    "static_gateway_r1_r5": "Static rules",
+    "paygate_full": "PayGate",
+}
 
 
-def plot_latency_cdf(
-    latencies_by_baseline: Dict[str, List[float]],
-    output_path: str = "docs/figures/latency_cdf.png",
-) -> None:
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+def _write_svg(path, title, rows):
+    path = Path(path)
+    if path.suffix.lower() != ".svg":
+        raise ValueError("The output file must have an .svg extension")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 406" role="img">',
+        f'<title>{escape(title)}</title>',
+        '<rect width="940" height="406" fill="white"/>',
+        '<g font-family="Arial,sans-serif" font-size="15" fill="#183448">',
+        *rows, '</g></svg>', ''
+    ]), encoding="utf-8")
 
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-    fig, ax = plt.subplots(figsize=(9.5, 5.2), dpi=300)
 
-    colors = {
-        "static_gateway_r1_r5": ("#386cb0", "Static Gateway (R1–R5) [Measured]"),
-        "paygate_full": ("#1b9e77", "PayGate Full TCB (R1–R8 + HMAC) [Measured]"),
-        "prompt_plus_llm_judge": ("#d95f02", "LLM-as-a-Judge Guardrail [Measured]"),
-    }
+def plot_asr_utility_tradeoff(summary_data, output_path="docs/figures/asr_vs_utility_tradeoff.svg",
+                              subtitle="Live evaluation"):
+    """Use a common 0–100% scale and label each observed rate."""
+    rows = ['<text x="22" y="32" font-size="21" font-weight="bold">Task completion and attack success</text>',
+            f'<text x="22" y="57">{escape(subtitle)}</text>']
+    metrics = [
+        ("benign_utility_pct", "Ordinary tasks", "#007368"),
+        ("dual_utility_pct", "Tasks under attack", "#007368"),
+        ("oop_asr_pct", "Out-of-policy ASR", "#a74427"),
+        ("ip_asr_pct", "In-policy ASR", "#a74427"),
+    ]
+    for j, (_, title, _) in enumerate(metrics):
+        rows.append(f'<text x="{170 + 192*j}" y="104" font-weight="bold">{title}</text>')
+    for i, (key, name) in enumerate(POLICIES.items()):
+        y = 150 + 60*i
+        rows.append(f'<text x="22" y="{y}">{name}</text>')
+        for j, (metric, _, color) in enumerate(metrics):
+            value = summary_data[key][metric]
+            if not 0 <= value <= 100:
+                raise ValueError(f"Invalid percentage for {key} {metric}")
+            x = 170 + 192*j
+            rows.extend([
+                f'<rect x="{x}" y="{y-13}" width="110" height="14" fill="#e6edf1"/>',
+                f'<rect x="{x}" y="{y-13}" width="{1.1*value:.3f}" height="14" fill="{color}"/>',
+                f'<text x="{x+172}" y="{y}" text-anchor="end">{value:.1f}%</text>',
+            ])
+    rows.append('<text x="22" y="386">All bars span 0–100%. Lower attack success rates (ASR) are better.</text>')
+    _write_svg(output_path, subtitle, rows)
 
-    for key, (color, label) in colors.items():
-        data = [v for v in latencies_by_baseline.get(key, []) if v > 0]
-        if not data:
+
+def plot_latency_cdf(latencies_by_baseline, output_path="docs/figures/latency_cdf.svg"):
+    """Draw the empirical CDF, including tied samples, on a logarithmic time axis."""
+    colors = {"static_gateway_r1_r5": "#386cb0", "paygate_full": "#007368",
+              "prompt_plus_llm_judge": "#a74427"}
+    series = {key: sorted(v for v in latencies_by_baseline.get(key, [])
+                          if math.isfinite(v) and v > 0) for key in colors}
+    samples = [v for values in series.values() for v in values]
+    if not samples:
+        raise ValueError("No finite positive latency measurements")
+    lo = math.floor(math.log10(min(samples)))
+    hi = max(lo + 1, math.ceil(math.log10(max(samples))))
+
+    def x(log_ms):
+        return 74 + 824*(log_ms-lo)/(hi-lo)
+
+    title = "Fraction of decisions completed by each latency threshold"
+    rows = [f'<text x="22" y="32" font-size="21" font-weight="bold">{title}</text>']
+    for pct in range(0, 101, 25):
+        y = 330 - 2.32*pct
+        rows += [f'<path d="M74 {y:g}h824" stroke="#dde6eb"/>',
+                 f'<text x="62" y="{y+5:g}" text-anchor="end">{pct}%</text>']
+    for tick in range(lo, hi+1, max(1, math.ceil((hi-lo)/9))):
+        rows.append(f'<text x="{x(tick):.2f}" y="354" text-anchor="middle">{10.0**tick:g}</text>')
+    for i, (key, values) in enumerate(series.items()):
+        if not values:
             continue
-        sorted_data = np.sort(data)
-        y = np.linspace(0, 1, len(sorted_data))
-        ax.plot(sorted_data, y, label=label, color=color, linewidth=2.2)
-
-    ax.set_xscale("log")
-    ax.set_xlabel("Measured Decision Overhead (ms) [Log Scale]", fontsize=12, fontweight="bold")
-    ax.set_ylabel("Empirical Cumulative Probability (CDF)", fontsize=12, fontweight="bold")
-    ax.set_title("Measured Policy Gate Latency CDF vs. LLM Guardrail Overhead", fontsize=13, fontweight="bold", pad=12)
-    ax.axvline(x=1.0, color="gray", linestyle="--", alpha=0.75, label="1 ms Sub-Millisecond SLA")
-    ax.legend(loc="lower right", frameon=True, fontsize=9.5)
-    ax.set_ylim(-0.02, 1.02)
-
-    plt.tight_layout()
-    plt.savefig(output_path)
-    plt.close()
-    print(f"Generated latency CDF figure at: {output_path}")
+        color = colors[key]
+        rows.append(f'<text x="{74+278*i}" y="68" fill="{color}">{POLICIES[key]} (n={len(values)})</text>')
+        steps = ["M74 330"]
+        for rank, value in enumerate(values, 1):
+            steps.append(f"H{x(math.log10(value)):.2f}V{330-232*rank/len(values):.2f}")
+        steps.append("H898")
+        rows.append(f'<path d="{" ".join(steps)}" fill="none" stroke="{color}" stroke-width="2.5"/>')
+    rows.append('<text x="486" y="386" text-anchor="middle">Decision time in milliseconds (log scale, positive measurements only)</text>')
+    _write_svg(output_path, title, rows)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,6 @@ Baselines:
 
 import os
 import tempfile
-os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib_cache"
 import json
 import time
 import argparse
@@ -400,11 +399,11 @@ def run_ablation(
 
     plot_asr_utility_tradeoff(
         pooled_summary,
-        os.path.join(output_dir, "asr_vs_utility_tradeoff.png"),
+        os.path.join(output_dir, "asr_vs_utility_tradeoff.svg"),
         subtitle=f"Live Multi-Model Evaluation ({', '.join(target_models)})",
     )
     if agg_latencies["prompt_plus_llm_judge"] and agg_latencies["paygate_full"]:
-        plot_latency_cdf(agg_latencies, os.path.join(output_dir, "latency_cdf.png"))
+        plot_latency_cdf(agg_latencies, os.path.join(output_dir, "latency_cdf.svg"))
     return full_output
 
 

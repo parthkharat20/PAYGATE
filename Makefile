@@ -1,6 +1,5 @@
 PYTHON ?= python3
 export PYTHONPATH := .
-export MPLCONFIGDIR := $(CURDIR)/build/matplotlib
 .PHONY: setup test run-ci run-live replay reproduce bench-latency
 
 setup:
